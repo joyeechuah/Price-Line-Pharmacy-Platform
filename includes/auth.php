@@ -1,6 +1,19 @@
 <?php
 session_start();
 
+// The forms on this website only send text values. Remove any value sent as a list
+// (for example a hand-edited address like products.php?q[]=1), so it cannot cause an error.
+foreach ($_GET as $key => $value) {
+    if (is_array($value)) {
+        unset($_GET[$key]);
+    }
+}
+foreach ($_POST as $key => $value) {
+    if (is_array($value)) {
+        unset($_POST[$key]);
+    }
+}
+
 // Returns true if no user is logged in.
 function isGuest()
 {

@@ -75,6 +75,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = 'All fields are required.';
         } elseif ($price < 0 || $stock < 0) {
             $error = 'The price and stock cannot be negative.';
+        } elseif (!str_starts_with($image_url, 'images/') || str_contains($image_url, '..') || !file_exists(__DIR__ . '/../' . $image_url)) {
+            // The image must already be in the project's images folder.
+            $error = 'Image not found. Put the image in the images folder and enter its path, for example images/vitamin-c.png.';
         } elseif ($id > 0) {
             // STEP 7 - UPDATE: Save the changes to an existing product.
             $stmt = $pdo->prepare(

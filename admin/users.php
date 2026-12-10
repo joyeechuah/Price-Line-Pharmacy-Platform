@@ -78,6 +78,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if (empty($name) || empty($email)) {
             $error = 'Name and email are required.';
+        } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $error = 'Enter a valid email address.';
         } elseif ($stmt->fetch()) {
             $error = 'That email is already registered.';
         } elseif ($id === 0 && strlen($password) < 8) {
