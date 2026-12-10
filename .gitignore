@@ -1,0 +1,3 @@
+# Local tool settings and test output, not part of the website
+.claude/
+.playwright-mcp/
