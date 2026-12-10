@@ -13,6 +13,10 @@ unset($_SESSION['cart_message']);
 // STEP 2: Read the search and category filters.
 $search   = trim($_GET['q'] ?? '');
 $category = $_GET['category'] ?? '';
+$validCategories = ['vitamins', 'skincare', 'mom-baby', 'medical', 'healthy-food'];
+if (!in_array($category, $validCategories)) {
+    $category = ''; // Unknown category: show all categories.
+}
 
 // These five categories match the five product sections.
 $sections = [

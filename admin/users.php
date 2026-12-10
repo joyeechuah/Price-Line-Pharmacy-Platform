@@ -25,7 +25,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
     $id     = (int) ($_POST['user_id'] ?? 0);
 
-    if ($action === 'delete') {
+    // A user ID that is not in the database cannot be edited or removed.
+    $userExists = false;
+    if ($id > 0) {
+        $stmt = $pdo->prepare('SELECT user_id FROM users WHERE user_id = ?');
+        $stmt->execute([$id]);
+        $userExists = (bool) $stmt->fetch();
+    }
+
+    if (!$userExists && ($id > 0 || $action === 'delete')) {
+        $error = 'User not found.';
+        $id = 0;
+    } elseif ($action === 'delete') {
         // STEP 5 - DELETE: Accounts with orders are kept, so the order history is not lost.
         $stmt = $pdo->prepare('SELECT order_id FROM orders WHERE user_id = ?');
         $stmt->execute([$id]);
@@ -78,6 +89,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if (empty($name) || empty($email)) {
             $error = 'Name and email are required.';
+        } elseif (mb_strlen($name) > 100 || strlen($email) > 255) {
+            $error = 'The name must be 100 characters or fewer, and the email 255 or fewer.';
         } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
             $error = 'Enter a valid email address.';
         } elseif ($stmt->fetch()) {

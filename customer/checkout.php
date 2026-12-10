@@ -47,6 +47,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (empty($address) || empty($phone)) {
         $error = 'Please enter your delivery address and contact number.';
+    } elseif (!preg_match('/^\+?[0-9 -]{9,20}$/', $phone)) {
+        $error = 'Enter a valid contact number, for example 012-3456789.';
+    } elseif (mb_strlen($address) > 500) {
+        $error = 'The delivery address must be 500 characters or fewer.';
     } elseif (empty($items)) {
         $error = 'Your cart is empty. No order was placed.';
     } elseif ($cartIssue !== '') {

@@ -30,14 +30,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $preferredDatetime = $_POST['preferred_datetime'] ?? '';
     $question          = trim($_POST['question'] ?? '');
 
-    // strtotime changes the chosen date and time into a number of seconds.
-    $preferredTime = strtotime($preferredDatetime);
+    // Read the date and time in the exact format the date picker sends, for example 2027-01-15T10:30.
+    $preferred = DateTime::createFromFormat('Y-m-d\TH:i', $preferredDatetime);
 
     if (empty($contactNumber) || empty($preferredDatetime) || empty($question)) {
         $error = 'All fields are required.';
-    } elseif ($preferredTime <= time()) {
+    } elseif (!preg_match('/^\+?[0-9 -]{9,20}$/', $contactNumber)) {
+        $error = 'Enter a valid contact number, for example 012-3456789.';
+    } elseif (!$preferred || $preferred->format('Y-m-d\TH:i') !== $preferredDatetime) {
+        $error = 'Please choose a valid date and time.';
+    } elseif ($preferred->getTimestamp() <= time()) {
         $error = 'Please choose a future date and time.';
+    } elseif (mb_strlen($question) > 2000) {
+        $error = 'Your question must be 2000 characters or fewer.';
     } else {
+        $preferredTime = $preferred->getTimestamp();
+
         // STEP 4: Save it under the logged-in customer's account.
         $stmt = $pdo->prepare("INSERT INTO consultations
             (user_id, contact_number, preferred_datetime, question, status)
