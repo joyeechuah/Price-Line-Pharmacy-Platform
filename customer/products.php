@@ -164,7 +164,6 @@ $cartCount = getCartCount($pdo);
                                     <p class="customer-description"><?php echo htmlspecialchars($product['description']); ?></p>
                                     <p class="customer-price">RM <?php echo number_format((float) $product['price'], 2); ?></p>
                                     <?php if ($product['stock'] < 1): ?>
-                                        <p class="customer-out-of-stock">Out of stock</p>
                                         <button type="button" class="disabled-button" disabled>Out of Stock</button>
                                     <?php else: ?>
                                         <?php if (!$user || $isCustomer): ?>
