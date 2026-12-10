@@ -1,0 +1,35 @@
+/* Shared type and accessibility rules for every page. Loaded after the other stylesheets. */
+
+/* One font family, Lexend, for the whole site. It was designed for easy reading,
+   which suits medicine names and prices. */
+@import url("https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700&display=swap");
+
+body {
+    font-family: "Lexend", Arial, sans-serif;
+    line-height: 1.5;
+    color: #263F4D;
+}
+
+h1,
+h2,
+h3,
+h4 {
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+input,
+select,
+textarea {
+    font-family: inherit;
+}
+
+/* A clear outline shows which link, button or box the keyboard is on. */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: 3px solid #2AB706;
+    outline-offset: 2px;
+}

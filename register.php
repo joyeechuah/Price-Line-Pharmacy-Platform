@@ -73,6 +73,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <title>Register | Price Line Pharmacy</title>
 
     <link rel="stylesheet" href="CSS/customer.css">
+    <link rel="stylesheet" href="CSS/base.css">
 </head>
 
 <body class="login-page">

@@ -20,6 +20,7 @@ $name = $_SESSION['user']['name'];
     <link rel="stylesheet" href="../CSS/admin.css">
     <link rel="stylesheet" href="../CSS/navbar.css">
     <link rel="stylesheet" href="../CSS/footer.css">
+    <link rel="stylesheet" href="../CSS/base.css">
 </head>
 
 <body class="admin-page" id="page-top">

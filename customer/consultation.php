@@ -75,6 +75,7 @@ $cartCount = getCartCount($pdo);
     <link rel="stylesheet" href="../CSS/customer.css">
     <link rel="stylesheet" href="../CSS/navbar.css">
     <link rel="stylesheet" href="../CSS/footer.css">
+    <link rel="stylesheet" href="../CSS/base.css">
 </head>
 <body class="customer-page" id="page-top">
 <?php $navBase = '../'; $currentPage = 'consultation'; require __DIR__ . '/../includes/navbar.php'; ?>
