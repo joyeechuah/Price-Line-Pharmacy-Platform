@@ -14,7 +14,7 @@ body {
     min-height: 100vh;
     padding: 0 20px;
     background-color: #EAF4F8;
-    font-family: Arial, Helvetica, sans-serif;
+    font-family: "Lexend", Arial, sans-serif;
 
     display: flex;
     justify-content: center;
@@ -110,7 +110,7 @@ body {
     margin: 0;
     background-color: #F5F8FA;
     color: #263F4D;
-    font-family: Arial, Helvetica, sans-serif;
+    font-family: "Lexend", Arial, sans-serif;
 }
 
 .customer-page a {
@@ -243,7 +243,8 @@ body {
     align-items: center;
     gap: 10px;
     margin: 25px 0 20px;
-    scroll-margin-top: 90px;
+    /* Leave room for the sticky navbar and the category buttons. */
+    scroll-margin-top: calc(var(--nav-h, 74px) + 76px);
 }
 
 .customer-category-heading h2 {
@@ -261,47 +262,68 @@ body {
 
 .customer-product-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: 22px;
+    /* As many columns as fit, each at least 300px wide (one column on phones). */
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    gap: 20px;
 }
 
 .customer-product-card {
     display: flex;
     flex-direction: column;
     min-width: 0;
-    padding: 22px;
+    padding: 14px 14px 18px;
     border: 1px solid #D5E3E9;
-    border-radius: 12px;
+    border-radius: 14px;
     background-color: white;
     overflow-wrap: anywhere;
+}
+
+.customer-product-card:hover {
+    border-color: #8FB8A0;
+}
+
+/* The product photo sits on a pale green "shelf". */
+.product-shelf {
+    margin: 0 0 16px;
+    padding: 18px;
+    border-radius: 10px;
+    background-color: #F1F7F3;
 }
 
 .customer-product-image {
     display: block;
     width: 100%;
-    max-width: 320px;
-    height: 260px;
-    margin: 0 auto 20px;
+    height: 200px;
     object-fit: contain;
+    /* Lets the photo's white background take on the shelf colour. */
+    mix-blend-mode: multiply;
 }
 
 .customer-product-card h3 {
-    margin: 0 0 10px;
-    color: #0B4F7D;
-    font-size: 21px;
+    margin: 0 6px 8px;
+    color: #012D76;
+    font-size: 19px;
 }
 
 .customer-product-card p {
-    margin: 0 0 16px;
+    margin: 0 6px 16px;
+}
+
+.customer-product-card > form,
+.customer-product-card > button {
+    margin-right: 6px;
+    margin-left: 6px;
 }
 
 .customer-description {
     flex: 1;
+    color: #4A6070;
+    font-size: 15px;
 }
 
 .customer-price {
-    color: #246B38;
-    font-size: 24px;
+    color: #012D76;
+    font-size: 22px;
     font-weight: bold;
 }
 
@@ -314,14 +336,75 @@ body {
     margin-bottom: 12px;
 }
 
-.customer-cart-form button {
+/* Quantity and Add to Cart sit side by side. */
+.customer-cart-form {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: end;
+    gap: 6px 10px;
+}
+
+.customer-cart-form label {
+    grid-column: 1 / -1;
+    margin: 0;
+}
+
+.customer-cart-form .quantity-input {
+    margin-bottom: 0;
+}
+
+.customer-cart-form button[type="submit"] {
     width: 100%;
     border-color: #246B38;
     background-color: #246B38;
 }
 
-.customer-cart-form button:hover {
+.customer-cart-form button[type="submit"]:hover {
     background-color: #1B522B;
+}
+
+/* Sticky row of category buttons on the shop page. */
+.shop-chips {
+    position: sticky;
+    top: var(--nav-h, 74px);
+    z-index: 50;
+    display: flex;
+    gap: 8px;
+    padding: 12px 25px;
+    border-bottom: 1px solid #D5E3E9;
+    background-color: #F5F8FA;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.customer-page .shop-chips a {
+    flex: none;
+    padding: 8px 16px;
+    border: 1px solid #C9D9E2;
+    border-radius: 999px;
+    background-color: white;
+    color: #012D76;
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.customer-page .shop-chips a:hover {
+    border-color: #012D76;
+}
+
+.customer-page .shop-chips .chip-active {
+    border-color: #012D76;
+    background-color: #012D76;
+    color: white;
+}
+
+.live-filter-status {
+    min-height: 1.5em;
+    margin: 14px 0 0;
+    color: #246B38;
+    font-weight: 600;
 }
 
 .customer-success,
@@ -346,17 +429,6 @@ body {
     background-color: white;
 }
 
-/* Tablets */
-@media (max-width: 900px) {
-    .customer-product-grid {
-        grid-template-columns: 1fr 1fr;
-    }
-
-    .customer-category-heading {
-        scroll-margin-top: 140px;
-    }
-}
-
 /* Phones */
 @media (max-width: 600px) {
     .customer-intro,
@@ -364,16 +436,8 @@ body {
         padding: 18px 15px;
     }
 
-    .customer-category-heading {
-        scroll-margin-top: 185px;
-    }
-
     .customer-search > div {
         width: 100%;
-    }
-
-    .customer-product-grid {
-        grid-template-columns: 1fr;
     }
 }
 

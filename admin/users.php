@@ -169,6 +169,8 @@ if ($id > 0) {
     <link rel="stylesheet" href="../CSS/admin.css">
     <link rel="stylesheet" href="../CSS/navbar.css">
     <link rel="stylesheet" href="../CSS/footer.css">
+    <link rel="stylesheet" href="../CSS/base.css">
+    <script src="../js/site.js" defer></script>
 </head>
 <body class="admin-page" id="page-top">
 <?php $currentPage = 'users'; require __DIR__ . '/../includes/staff-navbar.php'; ?>

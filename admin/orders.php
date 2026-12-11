@@ -59,6 +59,8 @@ $items = $stmt->fetchAll(PDO::FETCH_ASSOC);
     <link rel="stylesheet" href="../CSS/admin.css">
     <link rel="stylesheet" href="../CSS/navbar.css">
     <link rel="stylesheet" href="../CSS/footer.css">
+    <link rel="stylesheet" href="../CSS/base.css">
+    <script src="../js/site.js" defer></script>
 </head>
 <body class="admin-page" id="page-top">
 <?php $currentPage = 'orders'; require __DIR__ . '/../includes/staff-navbar.php'; ?>

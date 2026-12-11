@@ -64,6 +64,8 @@ $requests = $stmt->fetchAll(PDO::FETCH_ASSOC);
     <link rel="stylesheet" href="../CSS/pharmacist.css">
     <link rel="stylesheet" href="../CSS/navbar.css">
     <link rel="stylesheet" href="../CSS/footer.css">
+    <link rel="stylesheet" href="../CSS/base.css">
+    <script src="../js/site.js" defer></script>
 </head>
 <!-- Reuse the existing panel styles to keep the pages consistent. -->
 <body class="admin-page" id="page-top">

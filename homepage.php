@@ -64,6 +64,8 @@ $homeSections = [
     <link rel="stylesheet" href="CSS/homepage.css">
     <link rel="stylesheet" href="CSS/navbar.css">
     <link rel="stylesheet" href="CSS/footer.css">
+    <link rel="stylesheet" href="CSS/base.css">
+    <script src="js/site.js" defer></script>
 </head>
 <body id="page-top">
 <?php $currentPage = 'home'; require __DIR__ . '/includes/navbar.php'; ?>
@@ -134,7 +136,7 @@ $homeSections = [
         <h2><?php echo htmlspecialchars($section['title']); ?></h2>
         <p><?php echo htmlspecialchars($section['text']); ?></p>
         <img src="<?php echo htmlspecialchars($section['image']); ?>" alt="<?php echo htmlspecialchars($section['title']); ?>">
-        <h3 class="hot-items-heading">HOT ITEMS</h3>
+        <h3 class="hot-items-heading">Popular picks</h3>
 
     <div class="hot-items">
         <!-- Show the first three products in this category. -->

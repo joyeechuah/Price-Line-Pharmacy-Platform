@@ -1,0 +1,171 @@
+/* Shared type and accessibility rules for every page. Loaded after the other stylesheets. */
+
+/* One font family, Lexend, for the whole site. It was designed for easy reading,
+   which suits medicine names and prices. */
+@import url("https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700&display=swap");
+
+body {
+    font-family: "Lexend", Arial, sans-serif;
+    line-height: 1.5;
+    color: #263F4D;
+}
+
+h1,
+h2,
+h3,
+h4 {
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+input,
+select,
+textarea {
+    font-family: inherit;
+}
+
+/* Anything marked hidden stays hidden, even if its own rule sets display. */
+[hidden] {
+    display: none !important;
+}
+
+/* A clear outline shows which link, button or box the keyboard is on. */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: 3px solid #2AB706;
+    outline-offset: 2px;
+}
+
+/* Smooth jumps to page sections, unless the visitor prefers less motion. */
+html {
+    scroll-behavior: smooth;
+}
+
+/* Minus and plus buttons around a quantity box (added by js/site.js). */
+.stepper {
+    display: inline-flex;
+    align-items: stretch;
+}
+
+.stepper button.stepper-button {
+    width: 40px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 1px solid #71838F;
+    border-radius: 8px 0 0 8px;
+    background-color: #FFFFFF;
+    color: #012D76;
+    font-size: 20px;
+    line-height: 1;
+}
+
+.stepper button.stepper-button:last-child {
+    border-radius: 0 8px 8px 0;
+}
+
+.stepper button.stepper-button:hover {
+    background-color: #EAF4F8;
+}
+
+.stepper input {
+    width: 52px;
+    margin: 0;
+    border-right: none;
+    border-left: none;
+    border-radius: 0;
+    text-align: center;
+    -moz-appearance: textfield;
+}
+
+.stepper input::-webkit-inner-spin-button,
+.stepper input::-webkit-outer-spin-button {
+    margin: 0;
+    -webkit-appearance: none;
+}
+
+/* Show / Hide button inside a password box. */
+.password-field {
+    position: relative;
+    display: block;
+}
+
+.password-field input {
+    box-sizing: border-box;
+    width: 100%;
+    padding-right: 70px;
+}
+
+.password-field button.password-toggle {
+    position: absolute;
+    top: 50%;
+    right: 6px;
+    width: auto;
+    margin: 0;
+    padding: 4px 10px;
+    border: none;
+    border-radius: 6px;
+    background-color: #EAF4F8;
+    color: #012D76;
+    font-size: 14px;
+    font-weight: 600;
+    transform: translateY(-50%);
+    cursor: pointer;
+}
+
+.password-field button.password-toggle:hover {
+    background-color: #D6E8F0;
+}
+
+/* Message that slides up after adding to the cart. */
+.toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    z-index: 200;
+    max-width: min(90vw, 460px);
+    padding: 14px 20px;
+    border-radius: 12px;
+    background-color: #012D76;
+    color: #FFFFFF;
+    font-weight: 600;
+    opacity: 0;
+    transform: translate(-50%, 20px);
+    transition: opacity 0.2s, transform 0.2s;
+    pointer-events: none;
+}
+
+.toast-error {
+    background-color: #A12622;
+}
+
+.toast-show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+/* The cart button grows for a moment when its count changes. */
+.cart-bump {
+    animation: cart-bump 0.4s ease-out;
+}
+
+@keyframes cart-bump {
+    50% {
+        transform: scale(1.12);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    .toast,
+    .cart-bump {
+        transition: none;
+        animation: none;
+    }
+}

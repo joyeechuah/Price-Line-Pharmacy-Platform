@@ -86,17 +86,18 @@ $cartCount = getCartCount($pdo);
     <link rel="stylesheet" href="../CSS/customer.css">
     <link rel="stylesheet" href="../CSS/navbar.css">
     <link rel="stylesheet" href="../CSS/footer.css">
+    <link rel="stylesheet" href="../CSS/base.css">
+    <script src="../js/site.js" defer></script>
 </head>
 <body class="customer-page" id="page-top">
 <?php $navBase = '../'; $currentPage = 'products'; require __DIR__ . '/../includes/navbar.php'; ?>
     <header class="customer-header">
 
         <div class="customer-intro">
-            <img src="../images/PriceLine Pharmacy Logo in Blue and Green.png" alt="Price Line Pharmacy" class="page-logo">
             <h1>Shop everyday essentials</h1>
             <p>Browse our five categories and find what you need.</p>
             <?php if ($isCustomer): ?>
-                <p>Welcome, <?php echo htmlspecialchars($user['name']); ?>! <strong>Items in cart: <?php echo $cartCount; ?></strong></p>
+                <p>Welcome, <?php echo htmlspecialchars($user['name']); ?>! <strong>Items in cart: <span data-cart-count><?php echo $cartCount; ?></span></strong></p>
             <?php elseif ($user && !$isCustomer): ?>
                 <p>Please use a customer account to add products to a cart.</p>
             <?php endif; ?>
@@ -104,7 +105,7 @@ $cartCount = getCartCount($pdo);
             <form action="products.php" method="GET" class="customer-search" role="search">
                 <div class="customer-search-field">
                     <label for="search">Search products</label>
-                    <input type="search" class="customer-input" id="search" name="q" value="<?php echo htmlspecialchars($search); ?>" placeholder="Search vitamins, skincare and more...">
+                    <input type="search" class="customer-input" id="search" name="q" data-live-filter value="<?php echo htmlspecialchars($search); ?>" placeholder="Search vitamins, skincare and more...">
                 </div>
                 <div>
                     <label for="category">Category</label>
@@ -118,8 +119,26 @@ $cartCount = getCartCount($pdo);
                 <button type="submit">Search</button>
                 <a href="products.php">Clear filters</a>
             </form>
+            <p class="live-filter-status" role="status"></p>
         </div>
     </header>
+
+    <!-- Category buttons. With all categories shown they jump to each section;
+         with one category chosen they switch category. -->
+    <nav class="shop-chips" aria-label="Product categories">
+        <?php if ($category !== ''): ?>
+            <a href="products.php?q=<?php echo urlencode($search); ?>">All categories</a>
+        <?php endif; ?>
+        <?php foreach ($sections as $section): ?>
+            <?php if ($category === ''): ?>
+                <a href="#items-<?php echo htmlspecialchars($section['id']); ?>" data-section="<?php echo htmlspecialchars($section['id']); ?>"><?php echo htmlspecialchars($section['name']); ?></a>
+            <?php elseif ($category === $section['id']): ?>
+                <a href="products.php?q=<?php echo urlencode($search); ?>&amp;category=<?php echo htmlspecialchars($section['id']); ?>" class="chip-active" aria-current="page"><?php echo htmlspecialchars($section['name']); ?></a>
+            <?php else: ?>
+                <a href="products.php?q=<?php echo urlencode($search); ?>&amp;category=<?php echo htmlspecialchars($section['id']); ?>"><?php echo htmlspecialchars($section['name']); ?></a>
+            <?php endif; ?>
+        <?php endforeach; ?>
+    </nav>
 
     <main class="customer-content">
         <?php if ($message !== ''): ?>
@@ -163,7 +182,9 @@ $cartCount = getCartCount($pdo);
                         <div class="customer-product-grid">
                             <?php foreach ($sectionProducts as $product): ?>
                                 <article class="customer-product-card">
-                                    <img class="customer-product-image" src="../<?php echo htmlspecialchars($product['image_url']); ?>" alt="<?php echo htmlspecialchars($product['name']); ?>" loading="lazy">
+                                    <div class="product-shelf">
+                                        <img class="customer-product-image" src="../<?php echo htmlspecialchars($product['image_url']); ?>" alt="<?php echo htmlspecialchars($product['name']); ?>" loading="lazy">
+                                    </div>
                                     <h3><?php echo htmlspecialchars($product['name']); ?></h3>
                                     <p class="customer-description"><?php echo htmlspecialchars($product['description']); ?></p>
                                     <p class="customer-price">RM <?php echo number_format((float) $product['price'], 2); ?></p>
