@@ -28,7 +28,7 @@ $currentPage = $currentPage ?? '';
                         <a href="<?php echo $navBase; ?>customer/cart.php" class="navbar-cart">
                     <?php endif; ?>
                         <img src="<?php echo $navBase; ?>images/cart-icon.svg" alt="" width="24" height="24">
-                        <span>Cart (<?php echo $cartCount; ?>)</span>
+                        <span>Cart (<span data-cart-count><?php echo $cartCount; ?></span>)</span>
                     </a>
                 <?php endif; ?>
                 <?php if (!isGuest()): ?>

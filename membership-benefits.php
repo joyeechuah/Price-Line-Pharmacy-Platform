@@ -29,6 +29,7 @@ if (isAdmin()) {
     <link rel="stylesheet" href="CSS/navbar.css">
     <link rel="stylesheet" href="CSS/footer.css">
     <link rel="stylesheet" href="CSS/base.css">
+    <script src="js/site.js" defer></script>
 </head>
 
 <body class="membership-page" id="page-top">

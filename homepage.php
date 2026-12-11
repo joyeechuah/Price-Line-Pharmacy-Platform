@@ -65,6 +65,7 @@ $homeSections = [
     <link rel="stylesheet" href="CSS/navbar.css">
     <link rel="stylesheet" href="CSS/footer.css">
     <link rel="stylesheet" href="CSS/base.css">
+    <script src="js/site.js" defer></script>
 </head>
 <body id="page-top">
 <?php $currentPage = 'home'; require __DIR__ . '/includes/navbar.php'; ?>

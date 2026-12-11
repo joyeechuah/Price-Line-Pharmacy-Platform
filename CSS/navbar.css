@@ -139,3 +139,52 @@
         padding: 6px 10px;
     }
 }
+
+/* The Menu button only appears on small screens (added by js/site.js). */
+.pharmacy-navbar .menu-toggle {
+    display: none;
+}
+
+@media (max-width: 700px) {
+    .pharmacy-navbar.has-menu {
+        justify-content: flex-start;
+    }
+
+    .pharmacy-navbar.has-menu .menu-toggle {
+        display: flex;
+        order: 2;
+        border-color: #084B7B;
+        background-color: #FFFFFF;
+        color: #084B7B;
+    }
+
+    .pharmacy-navbar.has-menu .account-links {
+        order: 1;
+        margin-left: auto;
+    }
+
+    /* Closed: only the logo, the cart and the Menu button show. */
+    .pharmacy-navbar.has-menu:not(.menu-open) > a:not(.navbar-logo),
+    .pharmacy-navbar.has-menu:not(.menu-open) .account-links > :not(.navbar-cart) {
+        display: none;
+    }
+
+    .pharmacy-navbar.menu-open .menu-toggle {
+        margin-left: auto;
+    }
+
+    /* Open: every link gets its own full-width row below. */
+    .pharmacy-navbar.menu-open > a:not(.navbar-logo) {
+        order: 3;
+        flex-basis: 100%;
+        justify-content: flex-start;
+        padding: 12px 10px;
+    }
+
+    .pharmacy-navbar.menu-open .account-links {
+        order: 4;
+        flex-basis: 100%;
+        justify-content: flex-start;
+        margin: 6px 0 8px;
+    }
+}
