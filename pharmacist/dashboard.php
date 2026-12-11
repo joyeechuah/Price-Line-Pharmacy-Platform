@@ -53,13 +53,13 @@ $total = $pending + $contacted;
         <div class="dashboard-cards">
             <article class="dashboard-card">
                 <h3>Pending Requests</h3>
-                <p><strong><?php echo $pending; ?></strong> awaiting contact.</p>
+                <p>Awaiting contact: <strong><?php echo $pending; ?></strong></p>
                 <a href="consultation.php?status=pending">View Pending Requests</a>
             </article>
 
             <article class="dashboard-card">
                 <h3>Contacted Customers</h3>
-                <p><strong><?php echo $contacted; ?></strong> requests marked as contacted.</p>
+                <p>Marked as contacted: <strong><?php echo $contacted; ?></strong></p>
                 <a href="consultation.php?status=contacted">View Contacted Requests</a>
             </article>
         </div>

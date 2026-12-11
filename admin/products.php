@@ -34,7 +34,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
     $id     = (int) ($_POST['product_id'] ?? 0);
 
-    if ($action === 'delete') {
+    // A product ID that is not in the database cannot be deleted, restored or edited.
+    $productExists = false;
+    if ($id > 0) {
+        $stmt = $pdo->prepare('SELECT product_id FROM products WHERE product_id = ?');
+        $stmt->execute([$id]);
+        $productExists = (bool) $stmt->fetch();
+    }
+
+    if (!$productExists && ($id > 0 || $action === 'delete' || $action === 'restore')) {
+        $error = 'Product not found.';
+        $id = 0;
+    } elseif ($action === 'delete') {
         // STEP 5 - DELETE: Clear the product from carts first.
         $stmt = $pdo->prepare('DELETE FROM cart_items WHERE product_id = ?');
         $stmt->execute([$id]);
@@ -73,8 +84,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if (empty($name) || empty($description) || empty($category) || empty($image_url)) {
             $error = 'All fields are required.';
+        } elseif (mb_strlen($name) > 150) {
+            $error = 'The product name must be 150 characters or fewer.';
         } elseif ($price < 0 || $stock < 0) {
             $error = 'The price and stock cannot be negative.';
+        } elseif (!str_starts_with($image_url, 'images/') || str_contains($image_url, '..') || !file_exists(__DIR__ . '/../' . $image_url)) {
+            // The image must already be in the project's images folder.
+            $error = 'Image not found. Put the image in the images folder and enter its path, for example images/vitamin-c.png.';
         } elseif ($id > 0) {
             // STEP 7 - UPDATE: Save the changes to an existing product.
             $stmt = $pdo->prepare(

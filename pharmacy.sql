@@ -127,7 +127,7 @@ VALUES
         'images/cerave moisturizing cream.jpg'
     ),
     (
-        'Dettol 2 in 1 Hand Sanitizer 50ml',
+        'Dettol 2-in-1 Hand Sanitizer 50ml',
         'Dettol 2-in-1 Sanitizer Spray is a portable, aerosol-format sanitizer designed to kill 99.9% of germs on both hands and hard or soft surfaces without needing water.',
         'Medical Supplies',
         11.50,
@@ -152,7 +152,7 @@ VALUES
     ),
     (
         'La Roche-Posay Toleriane Caring Wash 200ml',
-        'La Roche-Posay Toleriane Caring Wash 200ml is a gentle, hydrating facial cleanser and makeup remover formulated for normal to dry, sensitive skin',
+        'La Roche-Posay Toleriane Caring Wash 200ml is a gentle, hydrating facial cleanser and makeup remover formulated for normal to dry, sensitive skin.',
         'Skincare',
         68.50,
         15,
@@ -160,7 +160,7 @@ VALUES
     ),
     (
         'Neutrogena Hydro Boost Water Gel 50g',
-        'Neutrogena Hydro Boost Water Gel 50g is an ultra-lightweight, oil-free face moisturizer designed to deliver intense, long-lasting hydration and strengthen the skin barrier',
+        'Neutrogena Hydro Boost Water Gel 50g is an ultra-lightweight, oil-free face moisturizer designed to deliver intense, long-lasting hydration and strengthen the skin barrier.',
         'Skincare',
         58.00,
         15,
@@ -184,14 +184,14 @@ VALUES
     ),
     (
         'Friso Gold Step 3 900g',
-        'Friso Gold Step 3 is a growing-up milk formula designed for toddlers aged 1 to 3 years old',
+        'Friso Gold Step 3 is a growing-up milk formula designed for toddlers aged 1 to 3 years.',
         'Mom and Baby',
         98.60,
         10,
         'images/Friso Gold Step 3 900G.jpg'
     ),
     (
-        'Huggies Dry Pants Pampers XL 40s',
+        'Huggies Dry Pants XL 40s',
         'Huggies Dry Pants Size XL (40s) are pull-on diaper pants designed for toddlers weighing 12-17 kg, featuring an X-shaped absorbent core and up to 10 hours of wetness protection.',
         'Mom and Baby',
         46.00,
@@ -200,7 +200,7 @@ VALUES
     ),
     (
         'Nutrabliss Organic Instant Oat 500g',
-        'Nutrabliss Organic Instant Oat''s Beta Glucan from oat helps lower or reduce cholesterol. Amount recommended for cholesterol lowering effect is 3G/Day. It is 100% Natural.',
+        'Nutrabliss Organic Instant Oat contains beta-glucan from oats, which helps lower cholesterol. The recommended amount for a cholesterol-lowering effect is 3 g per day. It is 100% natural.',
         'Healthy Food and Beverages',
         9.90,
         15,
@@ -208,15 +208,15 @@ VALUES
     ),
     (
         'Oatside Oat Milk 1L',
-        'OATSIDE Plain Oat Milk is dairy free which you can add to coffee, tea or even have on its own.',
+        'OATSIDE Plain Oat Milk is dairy-free. You can add it to coffee or tea, or drink it on its own.',
         'Healthy Food and Beverages',
         9.90,
         10,
         'images/Oatside Oat Milk.jpg'
     ),
     (
-        'Nutri Grains Plus With 6 Black 30gx15s',
-        'NH Nutri Grains Plus with 6-Black is a multi grain drink that combines 18 types of grains with 6 nutritious black ingredients and enhanced with Medium- Chain Triglycerides (MCTs), Coconut Oil Powder and Vitamin B12.',
+        'Nutri Grains Plus with 6-Black 30g x 15s',
+        'NH Nutri Grains Plus with 6-Black is a multigrain drink that combines 18 types of grains with 6 nutritious black ingredients, and is enhanced with medium-chain triglycerides (MCTs), coconut oil powder and vitamin B12.',
         'Healthy Food and Beverages',
         37.80,
         10,

@@ -47,32 +47,61 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (empty($address) || empty($phone)) {
         $error = 'Please enter your delivery address and contact number.';
+    } elseif (!preg_match('/^\+?[0-9 -]{9,20}$/', $phone)) {
+        $error = 'Enter a valid contact number, for example 012-3456789.';
+    } elseif (mb_strlen($address) > 500) {
+        $error = 'The delivery address must be 500 characters or fewer.';
     } elseif (empty($items)) {
         $error = 'Your cart is empty. No order was placed.';
     } elseif ($cartIssue !== '') {
         $error = $cartIssue;
     } else {
-        // STEP 5: Create the order and remember its new ID.
-        $stmt = $pdo->prepare('INSERT INTO orders (user_id, delivery_address, phone, total_amount) VALUES (?, ?, ?, ?)');
-        $stmt->execute([$userId, $address, $phone, $total]);
-        $orderId = $pdo->lastInsertId();
+        // A transaction saves the order, its items, the new stock and the empty cart together.
+        // If any step fails, everything is undone, so a half-finished order is never saved.
+        $stockProblem = '';
+        $pdo->beginTransaction();
 
-        // STEP 6: Save each purchase price and reduce its stock.
-        foreach ($items as $item) {
-            $stmt = $pdo->prepare('INSERT INTO order_items (order_id, product_id, quantity, price_at_purchase) VALUES (?, ?, ?, ?)');
-            $stmt->execute([$orderId, $item['product_id'], $item['quantity'], $item['price']]);
+        try {
+            // STEP 5: Create the order and remember its new ID.
+            $stmt = $pdo->prepare('INSERT INTO orders (user_id, delivery_address, phone, total_amount) VALUES (?, ?, ?, ?)');
+            $stmt->execute([$userId, $address, $phone, $total]);
+            $orderId = $pdo->lastInsertId();
 
-            $stmt = $pdo->prepare('UPDATE products SET stock = stock - ? WHERE product_id = ?');
-            $stmt->execute([$item['quantity'], $item['product_id']]);
+            // STEP 6: Save each purchase price and reduce its stock.
+            foreach ($items as $item) {
+                $stmt = $pdo->prepare('INSERT INTO order_items (order_id, product_id, quantity, price_at_purchase) VALUES (?, ?, ?, ?)');
+                $stmt->execute([$orderId, $item['product_id'], $item['quantity'], $item['price']]);
+
+                // Only reduce the stock if there is still enough. This stops two customers
+                // from both buying the last item at the same time.
+                $stmt = $pdo->prepare('UPDATE products SET stock = stock - ? WHERE product_id = ? AND stock >= ?');
+                $stmt->execute([$item['quantity'], $item['product_id'], $item['quantity']]);
+
+                if ($stmt->rowCount() === 0) {
+                    $stockProblem = $item['name'];
+                    throw new Exception('Not enough stock.');
+                }
+            }
+
+            // STEP 7: Empty the customer's cart.
+            $stmt = $pdo->prepare('DELETE FROM cart_items WHERE user_id = ?');
+            $stmt->execute([$userId]);
+
+            $pdo->commit();
+
+            $_SESSION['order_message'] = 'Order #' . $orderId . ' placed successfully. Your order details are below.';
+            header('Location: orders.php');
+            exit;
+        } catch (Exception $e) {
+            // Undo everything saved in this order.
+            $pdo->rollBack();
+
+            if ($stockProblem !== '') {
+                $error = 'There is not enough stock for ' . $stockProblem . '. Please update your cart before checking out.';
+            } else {
+                $error = 'Your order could not be placed. Please try again.';
+            }
         }
-
-        // STEP 7: Empty the customer's cart.
-        $stmt = $pdo->prepare('DELETE FROM cart_items WHERE user_id = ?');
-        $stmt->execute([$userId]);
-
-        $_SESSION['order_message'] = 'Order #' . $orderId . ' placed successfully. Your order details are below.';
-        header('Location: orders.php');
-        exit;
     }
 }
 ?>

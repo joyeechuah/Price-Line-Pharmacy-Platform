@@ -121,7 +121,7 @@ button{
     margin-top: 0;
 }
 
-.section-2 .product-card img , .section-3 .product-card img, .section-4 .product-card img {
+.home-section .product-card img {
     display: block;
     width: 100%;
     height: 180px;
@@ -179,13 +179,13 @@ button{
     margin: 0 auto;
 }
 
-.section-2, .section-3, .section-4 {
+.home-section {
     max-width: 1270px;
     padding: 35px 30px;
     font-family: Arial, Helvetica, sans-serif;
 }
 
-.section-2 > h2 , .section-3 > h2 , .section-4 > h2 {
+.home-section > h2 {
     margin: 0 0 15px;
     padding-left: 15px;
     border-left: 5px solid #299447;
@@ -193,21 +193,21 @@ button{
     font-size: 28px;
 }
 
-.section-2 > p , .section-3 > p , .section-4 > p{
+.home-section > p {
     max-width: 850px;
     margin: 0 0 25px;
     color: #4B606C;
     font-size: 16px;
 }
 
-.section-2 > img , .section-3 > img , .section-4 > img{
+.home-section > img {
     display: block;
     width: 100%;
     height: auto;
     border-radius: 12px;
 }
 
-.section-2 .hot-items-heading , .section-3 .hot-items-heading , .section-4 .hot-items-heading {
+.home-section .hot-items-heading {
     margin: 30px 0 20px;
     padding: 12px 16px;
     border-left: 5px solid #299447;
@@ -219,9 +219,7 @@ button{
 
 #pharmacyCarousel,
 .hero-content,
-.section-2,
-.section-3,
-.section-4 {
+.home-section {
     margin-left: auto;
     margin-right: auto;
 }
@@ -234,9 +232,7 @@ button{
     }
 
     .hero-content,
-    .section-2,
-    .section-3,
-    .section-4 {
+    .home-section {
         padding: 25px 18px;
     }
 }

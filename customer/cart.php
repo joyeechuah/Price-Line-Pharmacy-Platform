@@ -45,6 +45,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = 'There is not enough stock for that quantity.';
         } elseif (!$user && !isset($_SESSION['guest_cart'][$productId])) {
             $error = 'This item is no longer in your cart.';
+        } elseif ($user && getCartQuantity($pdo, $user['user_id'], $productId) < 1) {
+            $error = 'This item is no longer in your cart.';
         } else {
             if ($user) {
                 $stmt = $pdo->prepare('UPDATE cart_items SET quantity = ? WHERE user_id = ? AND product_id = ?');

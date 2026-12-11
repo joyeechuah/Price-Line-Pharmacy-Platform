@@ -8,6 +8,45 @@ $cartCount = getCartCount($pdo);
 // Homepage cards always use the same names and prices as the shop.
 $stmt = $pdo->query('SELECT name, category, price, image_url FROM products WHERE is_active = 1 ORDER BY product_id');
 $featured = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+// The five homepage sections. 'id' matches the category filter on the products page.
+$homeSections = [
+    [
+        'id'       => 'vitamins',
+        'category' => 'Vitamins and Supplements',
+        'title'    => 'Vitamins & Supplements',
+        'text'     => "Tailored nutrition for every body. Browse our pharmacist-approved supplements to support your family's health at every stage of life.",
+        'image'    => 'images/vitamins&supplements.png',
+    ],
+    [
+        'id'       => 'skincare',
+        'category' => 'Skincare',
+        'title'    => 'Skincare Essentials',
+        'text'     => 'Discover everyday skincare essentials designed to cleanse, hydrate, protect, and keep your skin feeling healthy and refreshed.',
+        'image'    => 'images/customer-skincare-banner.png',
+    ],
+    [
+        'id'       => 'mom-baby',
+        'category' => 'Mom and Baby',
+        'title'    => 'Mom & Baby',
+        'text'     => 'Gentle care for little ones and their parents, from baby lotion and diapers to growing-up milk.',
+        'image'    => 'images/customer-mom-baby-banner.png',
+    ],
+    [
+        'id'       => 'medical',
+        'category' => 'Medical Supplies',
+        'title'    => 'Medical Supplies',
+        'text'     => 'Find reliable medical supplies for everyday health needs, from first-aid essentials to home healthcare products, conveniently available in one place.',
+        'image'    => 'images/medical supplies.png',
+    ],
+    [
+        'id'       => 'healthy-food',
+        'category' => 'Healthy Food and Beverages',
+        'title'    => 'Healthy Food & Beverages',
+        'text'     => 'Nutritious food and drinks for a balanced diet, from oats and plant-based milk to multigrain drinks.',
+        'image'    => 'images/customer-healthy-food-banner.png',
+    ],
+];
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -90,22 +129,23 @@ $featured = $stmt->fetchAll(PDO::FETCH_ASSOC);
     </form>
     </div>
     </header>
-    <section class="section-2">
-        <h2>Vitamins &amp; Supplements</h2>
-        <p>Tailored nutrition for every body. Browse our pharmacist-approved supplements to support your family's health at every stage of life.</p>
-        <img src="images/vitamins&amp;supplements.png" alt="Vitamins and Supplements">
+    <?php foreach ($homeSections as $section): ?>
+    <section class="home-section">
+        <h2><?php echo htmlspecialchars($section['title']); ?></h2>
+        <p><?php echo htmlspecialchars($section['text']); ?></p>
+        <img src="<?php echo htmlspecialchars($section['image']); ?>" alt="<?php echo htmlspecialchars($section['title']); ?>">
         <h3 class="hot-items-heading">HOT ITEMS</h3>
 
     <div class="hot-items">
         <!-- Show the first three products in this category. -->
         <?php $shown = 0; ?>
         <?php foreach ($featured as $product): ?>
-            <?php if ($product['category'] === 'Vitamins and Supplements' && $shown < 3): ?>
+            <?php if ($product['category'] === $section['category'] && $shown < 3): ?>
                 <article class="product-card">
                     <img src="<?php echo htmlspecialchars($product['image_url']); ?>" alt="<?php echo htmlspecialchars($product['name']); ?>">
                     <h4><?php echo htmlspecialchars($product['name']); ?></h4>
                     <p class="product-price">RM <?php echo number_format((float) $product['price'], 2); ?></p>
-                    <a href="customer/products.php?category=vitamins&amp;q=<?php echo urlencode($product['name']); ?>" class="product-link">Browse Products</a>
+                    <a href="customer/products.php?category=<?php echo urlencode($section['id']); ?>&amp;q=<?php echo urlencode($product['name']); ?>" class="product-link">Browse Products</a>
                 </article>
                 <?php $shown++; ?>
             <?php endif; ?>
@@ -115,56 +155,7 @@ $featured = $stmt->fetchAll(PDO::FETCH_ASSOC);
         <?php endif; ?>
     </div>
     </section>
-    <section class="section-3">
-        <h2>Skincare Essentials</h2>
-        <p>Discover everyday skincare essentials designed to cleanse, hydrate, protect, and keep your skin feeling healthy and refreshed.</p>
-        <img src="images/customer-skincare-banner.png" alt="Skincare essentials">
-        <h3 class="hot-items-heading">HOT ITEMS</h3>
-
-    <div class="hot-items">
-        <!-- Show the first three products in this category. -->
-        <?php $shown = 0; ?>
-        <?php foreach ($featured as $product): ?>
-            <?php if ($product['category'] === 'Skincare' && $shown < 3): ?>
-                <article class="product-card">
-                    <img src="<?php echo htmlspecialchars($product['image_url']); ?>" alt="<?php echo htmlspecialchars($product['name']); ?>">
-                    <h4><?php echo htmlspecialchars($product['name']); ?></h4>
-                    <p class="product-price">RM <?php echo number_format((float) $product['price'], 2); ?></p>
-                    <a href="customer/products.php?category=skincare&amp;q=<?php echo urlencode($product['name']); ?>" class="product-link">Browse Products</a>
-                </article>
-                <?php $shown++; ?>
-            <?php endif; ?>
-        <?php endforeach; ?>
-        <?php if ($shown === 0): ?>
-            <p>No products available in this category yet.</p>
-        <?php endif; ?>
-    </div>
-    </section>
-    <section class="section-4">
-        <h2>Medical Supplies</h2>
-        <p>Find reliable medical supplies for everyday health needs, from first-aid essentials to home healthcare products, conveniently available in one place.</p>
-        <img src="images/medical supplies.png" alt="Medical Supplies">
-        <h3 class="hot-items-heading">HOT ITEMS</h3>
-
-    <div class="hot-items">
-        <!-- Show the first three products in this category. -->
-        <?php $shown = 0; ?>
-        <?php foreach ($featured as $product): ?>
-            <?php if ($product['category'] === 'Medical Supplies' && $shown < 3): ?>
-                <article class="product-card">
-                    <img src="<?php echo htmlspecialchars($product['image_url']); ?>" alt="<?php echo htmlspecialchars($product['name']); ?>">
-                    <h4><?php echo htmlspecialchars($product['name']); ?></h4>
-                    <p class="product-price">RM <?php echo number_format((float) $product['price'], 2); ?></p>
-                    <a href="customer/products.php?category=medical&amp;q=<?php echo urlencode($product['name']); ?>" class="product-link">Browse Products</a>
-                </article>
-                <?php $shown++; ?>
-            <?php endif; ?>
-        <?php endforeach; ?>
-        <?php if ($shown === 0): ?>
-            <p>No products available in this category yet.</p>
-        <?php endif; ?>
-    </div>
-    </section>
+    <?php endforeach; ?>
 
 <?php require __DIR__ . '/includes/footer.php'; ?>
 
