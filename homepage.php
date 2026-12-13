@@ -25,31 +25,24 @@ foreach ($products as $product) {
     }
 }
 
-// Hero slides reuse the existing shop banners.
+// Hero slides are the existing shop banners, shown whole. Each banner has its own
+// headline and "Shop Now" button printed on it, so the whole banner is one link and
+// its alt text repeats the printed words for screen readers.
 $slides = [
     [
-        'image'  => 'images/Price Line Pharmacy Hero Banner.png',
-        'title'  => 'Everyday care,',
-        'accent' => 'closer to home.',
-        'text'   => 'Shop vitamins, personal care and family essentials from a Malaysian pharmacy.',
-        'link'   => 'customer/products.php',
-        'button' => 'Shop now',
+        'image' => 'images/Price Line Pharmacy Hero Banner.png',
+        'link'  => 'customer/products.php',
+        'alt'   => 'Quality healthcare within your reach. Shop wellness essentials, personal care, mum and baby products, vitamins and everyday medical supplies. Shop now.',
     ],
     [
-        'image'  => 'images/HOT ITEMS Pharmacy banner 2.png',
-        'title'  => 'Popular picks',
-        'accent' => 'for every day.',
-        'text'   => 'Browse skincare, mum and baby care, medical supplies and healthy food in one place.',
-        'link'   => 'customer/products.php',
-        'button' => 'Browse all products',
+        'image' => 'images/HOT ITEMS Pharmacy banner 2.png',
+        'link'  => 'customer/products.php',
+        'alt'   => 'Hot items. Shop everyday wellness essentials at great prices: vitamins, skincare, mum and baby, medical supplies and healthy food. Shop now.',
     ],
     [
-        'image'  => 'images/customer-vitamins-banner.png',
-        'title'  => 'Vitamins for',
-        'accent' => 'the whole family.',
-        'text'   => 'Compare everyday vitamins and supplements, then ask a pharmacist if you are not sure what suits you.',
-        'link'   => 'customer/products.php?category=vitamins',
-        'button' => 'Shop vitamins',
+        'image' => 'images/customer-vitamins-banner.png',
+        'link'  => 'customer/products.php?category=vitamins',
+        'alt'   => 'Vitamins and supplements. Support a healthier, stronger you every day. Shop now.',
     ],
 ];
 ?>
@@ -74,28 +67,13 @@ $slides = [
     <main id="main-content">
         <div class="container">
             <section class="hero" aria-roledescription="carousel" aria-label="Shop highlights" data-carousel>
+                <h1 class="visually-hidden">Price Line Pharmacy: health essentials delivered in Malaysia</h1>
                 <div class="hero-slides">
                     <?php foreach ($slides as $i => $slide): ?>
                         <div class="hero-slide" role="group" aria-roledescription="slide" aria-label="<?php echo ($i + 1) . ' of ' . count($slides); ?>"<?php if ($i > 0) echo ' hidden'; ?>>
-                            <div class="hero-copy">
-                                <p class="hero-brand" aria-hidden="true">
-                                    <img src="images/logo-mark.png" alt="" width="40" height="40">
-                                    <span class="brand-text">
-                                        <span class="brand-name">Price <span>Line</span></span>
-                                        <span class="brand-sub">Pharmacy</span>
-                                    </span>
-                                </p>
-                                <?php if ($i === 0): ?>
-                                    <h1 class="hero-title"><?php echo htmlspecialchars($slide['title']); ?> <span><?php echo htmlspecialchars($slide['accent']); ?></span></h1>
-                                <?php else: ?>
-                                    <p class="hero-title"><?php echo htmlspecialchars($slide['title']); ?> <span><?php echo htmlspecialchars($slide['accent']); ?></span></p>
-                                <?php endif; ?>
-                                <p class="hero-text"><?php echo htmlspecialchars($slide['text']); ?></p>
-                                <a href="<?php echo htmlspecialchars($slide['link']); ?>" class="btn"><?php echo htmlspecialchars($slide['button']); ?><?php echo icon('arrow-right', 18); ?></a>
-                            </div>
-                            <div class="hero-media">
-                                <img src="<?php echo htmlspecialchars($slide['image']); ?>" alt="" width="2172" height="724"<?php if ($i > 0) echo ' loading="lazy"'; ?>>
-                            </div>
+                            <a href="<?php echo htmlspecialchars($slide['link']); ?>" class="hero-banner">
+                                <img src="<?php echo htmlspecialchars($slide['image']); ?>" alt="<?php echo htmlspecialchars($slide['alt']); ?>" width="2172" height="724"<?php if ($i > 0) echo ' loading="lazy"'; ?>>
+                            </a>
                         </div>
                     <?php endforeach; ?>
                 </div>

@@ -365,6 +365,19 @@ function setUpCarousel() {
 
     // The controls are hidden in the HTML, so without JavaScript only the first slide shows.
     carousel.querySelector('[data-carousel-controls]').hidden = false;
+
+    // The other banners are large, so fetch them only after the page has loaded,
+    // but before anyone moves to them, so a slide is never shown empty.
+    function loadOtherSlides() {
+        carousel.querySelectorAll('img[loading="lazy"]').forEach(function (img) {
+            img.loading = 'eager';
+        });
+    }
+    if (document.readyState === 'complete') {
+        loadOtherSlides();
+    } else {
+        window.addEventListener('load', loadOtherSlides);
+    }
     carousel.querySelector('[data-carousel-prev]').addEventListener('click', function () {
         show(index - 1);
     });
