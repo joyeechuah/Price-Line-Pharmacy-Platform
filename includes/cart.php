@@ -28,6 +28,51 @@ function addToCart($pdo, $userId, $productId, $quantity)
     }
 }
 
+// Check a submitted Add to cart form and add the product to the guest or customer cart.
+// Returns '' when the product was added (a success message is saved for the next page),
+// or an error message when it was not. Used by the catalogue and the product page.
+function addToCartFromForm($pdo)
+{
+    $user       = $_SESSION['user'] ?? null;
+    $isCustomer = isCustomer();
+    $productId  = (int) ($_POST['product_id'] ?? 0);
+    $quantity   = (int) ($_POST['quantity'] ?? 0);
+
+    $stmt = $pdo->prepare('SELECT name, stock FROM products WHERE product_id = ? AND is_active = 1');
+    $stmt->execute([$productId]);
+    $product = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    // Count what is already in the cart, so the stock is not exceeded.
+    if ($isCustomer) {
+        $inCart = getCartQuantity($pdo, $user['user_id'], $productId);
+    } else {
+        $inCart = $_SESSION['guest_cart'][$productId] ?? 0;
+    }
+
+    if ($user && !$isCustomer) {
+        return 'Only customer accounts can add products to a cart.';
+    }
+    if (!$product) {
+        return 'This product is no longer available.';
+    }
+    if ($quantity < 1) {
+        return 'Enter a quantity of at least 1.';
+    }
+    if ($inCart + $quantity > $product['stock']) {
+        return 'There is not enough stock for this quantity, including items already in your cart.';
+    }
+
+    if ($isCustomer) {
+        addToCart($pdo, $user['user_id'], $productId, $quantity);
+    } else {
+        // Guest carts store product IDs and quantities in the session.
+        $_SESSION['guest_cart'][$productId] = $inCart + $quantity;
+    }
+
+    $_SESSION['cart_message'] = 'Added ' . $quantity . ' × ' . $product['name'] . ' to your cart.';
+    return '';
+}
+
 // After login, move the guest's items into the customer's saved cart.
 function saveGuestCart($pdo, $userId)
 {
