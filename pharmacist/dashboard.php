@@ -9,6 +9,7 @@ if (!isPharmacist()) {
 
 // STEP 2: Connect to the database.
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../includes/catalogue.php';
 
 // STEP 3: Set starting values.
 $name = $_SESSION['user']['name'];
@@ -28,47 +29,73 @@ foreach ($counts as $count) {
 }
 
 $total = $pending + $contacted;
+
+// The next pending request by preferred time, so the pharmacist knows where to start.
+$stmt = $pdo->query("SELECT consultations.consultation_id, consultations.preferred_datetime, users.name AS customer_name
+    FROM consultations
+    JOIN users ON consultations.user_id = users.user_id
+    WHERE consultations.status = 'pending'
+    ORDER BY consultations.preferred_datetime, consultations.consultation_id
+    LIMIT 1");
+$nextRequest = $stmt->fetch(PDO::FETCH_ASSOC);
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pharmacist Dashboard | Price Line Pharmacy</title>
-    <link rel="stylesheet" href="../CSS/pharmacist.css">
-    <link rel="stylesheet" href="../CSS/navbar.css">
-    <link rel="stylesheet" href="../CSS/footer.css">
+    <title>Overview | Pharmacist | Price Line Pharmacy</title>
     <link rel="stylesheet" href="../CSS/base.css">
+    <link rel="stylesheet" href="../CSS/footer.css">
+    <link rel="stylesheet" href="../CSS/admin.css">
     <script src="../js/site.js" defer></script>
 </head>
-<!-- Reuse the existing panel styles to keep the pages consistent. -->
-<body class="admin-page" id="page-top">
-<?php $currentPage = 'dashboard'; require __DIR__ . '/../includes/staff-navbar.php'; ?>
+<body class="staff-page">
+<?php $currentPage = 'dashboard'; $pageTitle = 'Overview'; require __DIR__ . '/../includes/staff-navbar.php'; ?>
 
-    <main class="admin-content">
-        <h2>Pharmacist Dashboard</h2>
-        <p>Welcome, <?php echo htmlspecialchars($name); ?>!</p>
-        <p>Review consultation requests and contact customers at their preferred times.</p>
-
-        <p><strong>Total Requests:</strong> <?php echo $total; ?></p>
-
-        <div class="dashboard-cards">
-            <article class="dashboard-card">
-                <h3>Pending Requests</h3>
-                <p>Awaiting contact: <strong><?php echo $pending; ?></strong></p>
-                <a href="consultation.php?status=pending">View Pending Requests</a>
-            </article>
-
-            <article class="dashboard-card">
-                <h3>Contacted Customers</h3>
-                <p>Marked as contacted: <strong><?php echo $contacted; ?></strong></p>
-                <a href="consultation.php?status=contacted">View Contacted Requests</a>
-            </article>
+    <main id="main-content" class="staff-main">
+        <div class="staff-head">
+            <div>
+                <p class="eyebrow">Pharmacist</p>
+                <h1>Overview</h1>
+                <p>Welcome, <?php echo htmlspecialchars($name); ?>. Here are the consultation requests from customers.</p>
+            </div>
+            <a href="consultation.php?status=pending" class="btn btn-blue">Open pending requests<?php echo icon('arrow-right', 18); ?></a>
         </div>
 
-        <p><a href="consultation.php">View All Consultation Requests</a></p>
+        <div class="stat-grid">
+            <a href="consultation.php?status=pending" class="stat-tile">
+                <span class="icon-tile is-blue"><?php echo icon('clock', 20); ?></span>
+                <span><strong><?php echo (int) $pending; ?></strong>Pending requests</span>
+            </a>
+            <a href="consultation.php?status=contacted" class="stat-tile">
+                <span class="icon-tile"><?php echo icon('check', 20); ?></span>
+                <span><strong><?php echo (int) $contacted; ?></strong>Contacted</span>
+            </a>
+            <a href="consultation.php" class="stat-tile">
+                <span class="icon-tile is-blue"><?php echo icon('message', 20); ?></span>
+                <span><strong><?php echo (int) $total; ?></strong>All requests</span>
+            </a>
+        </div>
+
+        <?php if ($nextRequest): ?>
+            <section class="staff-banner staff-section" aria-labelledby="next-heading">
+                <div>
+                    <p class="eyebrow">Next to contact</p>
+                    <h2 id="next-heading">Request #<?php echo (int) $nextRequest['consultation_id']; ?> from <?php echo htmlspecialchars($nextRequest['customer_name']); ?></h2>
+                    <p>Preferred time: <?php echo formatDate($nextRequest['preferred_datetime'], true); ?> (Malaysia time)</p>
+                </div>
+                <a href="consultation.php?status=pending" class="btn btn-secondary">View request<?php echo icon('arrow-right', 18); ?></a>
+            </section>
+        <?php else: ?>
+            <div class="empty-state staff-section">
+                <span class="icon-tile"><?php echo icon('check', 26); ?></span>
+                <h2>No pending requests</h2>
+                <p>Every consultation request has been contacted.</p>
+            </div>
+        <?php endif; ?>
     </main>
 
-<?php $footerBase = '../'; require __DIR__ . '/../includes/footer.php'; ?>
+<?php $footerBase = '../'; $footerVariant = 'staff'; require __DIR__ . '/../includes/footer.php'; ?>
 </body>
 </html>

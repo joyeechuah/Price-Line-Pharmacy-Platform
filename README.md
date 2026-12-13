@@ -24,7 +24,7 @@ Customers often need to visit a pharmacy in person to buy everyday medicines and
 - **Frontend:** HTML, CSS, JavaScript
 - **Backend:** PHP with PDO
 - **Database:** MySQL
-- **Other:** Bootstrap 5 (homepage carousel), XAMPP, MySQL Workbench, Git and GitHub
+- **Other:** XAMPP, MySQL Workbench, Git and GitHub (the homepage carousel used Bootstrap 5 until the December 2026 redesign, which replaced it with a small script in `js/site.js`)
 
 ---
 
@@ -329,3 +329,13 @@ Customers often need to visit a pharmacy in person to buy everyday medicines and
 - How foreign keys link tables, and why some records should be archived instead of deleted.
 - How sessions remember who is logged in and what is in a guest's cart.
 - Keeping code simple and consistent makes it easier to debug, maintain and explain.
+
+---
+
+## UI redesign (December 2026)
+
+After marking, the interface was redesigned to follow a Figma design, keeping the same PHP, PDO and MySQL code underneath.
+
+- Design tokens and shared components: [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md)
+- What changed, deviations from Figma and test results: [docs/FIGMA_IMPLEMENTATION_REPORT.md](docs/FIGMA_IMPLEMENTATION_REPORT.md)
+- Before and after screenshots: [docs/screenshots](docs/screenshots)

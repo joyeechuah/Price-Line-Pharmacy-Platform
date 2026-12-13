@@ -1,190 +1,384 @@
-/* Shared homepage-style navbar for public, customer and staff pages. */
-.headbar {
+/* Shop header: delivery strip, logo, search, account and cart, then the category row. */
+
+.site-header {
     position: sticky;
     top: 0;
-    z-index: 100;
-    background-color: #E4F2E9;
-}
-.pharmacy-navbar {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-start;
-    align-items: center;
-    gap: 6px;
-    padding: 4px 12px;
-    background-color: #E4F2E9;
-    font-family: "Lexend", Arial, sans-serif;
-}
-.pharmacy-navbar a,
-.pharmacy-navbar button {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    margin: 0;
-    padding: 6px 10px;
-    border: 1px solid #B8CEDA;
-    border-radius: 8px;
-    background-color: white;
-    color: #084B7B;
-    font-family: "Lexend", Arial, sans-serif;
-    font-size: 15px;
-    font-weight: bold;
-    line-height: 24px;
-    text-align: center;
-    text-decoration: none;
-}
-.pharmacy-navbar a:hover {
-    border-color: #084B7B;
-    background-color: #EAF4F8;
-}
-.pharmacy-navbar .navbar-logo {
-    margin-right: 12px;
-    padding: 0;
-    border: none;
-    background-color: transparent;
-}
-.pharmacy-navbar .navbar-logo img {
-    display: block;
-    width: 66px;
-    height: 66px;
-    border-radius: 8px;
-}
-.pharmacy-navbar .nav-button,
-.pharmacy-navbar .register-link {
-    border-color: #246B38;
-    background-color: #246B38;
-    color: white;
-}
-.pharmacy-navbar .nav-button:hover,
-.pharmacy-navbar .register-link:hover {
-    border-color: #1B522B;
-    background-color: #1B522B;
-    color: white;
-}
-.pharmacy-navbar .current-page,
-.pharmacy-navbar .current-page:hover {
-    border-color: #084B7B;
-    background-color: #084B7B;
-    color: white;
-}
-/* Page links (Home, Products, Dashboard and so on) look like links, not buttons,
-   so the action buttons (E-Consult, Cart, Log In, Register) stand out. */
-.pharmacy-navbar > a:not(.navbar-logo):not(.nav-button) {
-    border-color: transparent;
-    background-color: transparent;
-}
-.pharmacy-navbar > a:not(.navbar-logo):not(.nav-button):hover {
-    border-color: transparent;
-    background-color: #FFFFFF;
-}
-/* The page you are on is underlined in green. */
-.pharmacy-navbar > a.current-page:not(.nav-button),
-.pharmacy-navbar > a.current-page:not(.nav-button):hover {
-    border-color: transparent;
-    background-color: transparent;
-    color: #084B7B;
-    text-decoration: underline;
-    text-decoration-color: #2AB706;
-    text-decoration-thickness: 3px;
-    text-underline-offset: 8px;
-}
-.pharmacy-navbar .account-links {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-items: center;
-    gap: 6px;
-    margin-left: auto;
-}
-.pharmacy-navbar .account-links a {
-    border-color: #084B7B;
-}
-.pharmacy-navbar .account-links .register-link {
-    border-color: #246B38;
-}
-.pharmacy-navbar form {
-    display: flex;
-    margin: 0;
-}
-.pharmacy-navbar button {
-    border-color: #084B7B;
-    background-color: #084B7B;
-    color: white;
-    cursor: pointer;
-}
-.pharmacy-navbar button:hover {
-    background-color: #083B5E;
-}
-.pharmacy-navbar .navbar-cart {
-    gap: 6px;
-}
-.pharmacy-navbar .navbar-cart img {
-    display: block;
-    width: 24px;
-    height: 24px;
-    border-radius: 4px;
-    background-color: white;
-}
-@media (max-width: 900px) {
-    /* When the buttons wrap onto more rows, centre every row so they line up neatly. */
-    .pharmacy-navbar {
-        justify-content: center;
-    }
-    .pharmacy-navbar .account-links {
-        margin-left: 0;
-    }
-}
-@media (max-width: 700px) {
-    .pharmacy-navbar {
-        padding: 6px 10px;
-    }
+    z-index: 50;
+    background: var(--c-white);
+    border-bottom: 1px solid var(--c-rule);
 }
 
-/* The Menu button only appears on small screens (added by js/site.js). */
-.pharmacy-navbar .menu-toggle {
+/* Delivery strip */
+.top-strip {
+    background: var(--c-blue-soft);
+    color: var(--c-ink);
+    font-size: var(--fs-tiny);
+}
+
+.top-strip-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    min-height: 34px;
+}
+
+.top-strip p {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin: 0;
+}
+
+.top-strip .icon {
+    color: var(--c-green);
+}
+
+.top-strip-links a {
+    color: var(--c-navy);
+    font-weight: 650;
+    text-decoration: none;
+    display: inline-block;
+    padding-block: 4px;
+}
+
+.top-strip-links a:hover,
+.top-strip-links a[aria-current="page"] {
+    text-decoration: underline;
+}
+
+.top-strip-links span {
+    padding-left: var(--space-2);
+    border-left: 1px solid #C3D6E6;
+    color: var(--c-muted);
+}
+
+/* Logo, search and account row */
+.header-main {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: 80px;
+}
+
+.brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex: none;
+    color: var(--c-navy);
+    text-decoration: none;
+}
+
+.brand img {
+    width: 48px;
+    height: 48px;
+}
+
+.brand-text {
+    display: grid;
+    line-height: 1;
+}
+
+.brand-name {
+    color: var(--c-brand-blue);
+    font-size: 1.3125rem;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+}
+
+.brand-name span {
+    color: var(--c-green);
+}
+
+.brand-sub {
+    margin-top: 4px;
+    color: var(--c-navy);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+}
+
+.header-search {
+    position: relative;
+    display: flex;
+    flex: 1;
+    max-width: 760px;
+}
+
+.header-search > .icon {
+    position: absolute;
+    top: 50%;
+    left: 14px;
+    color: var(--c-muted);
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+.header-search input[type="search"] {
+    min-height: 46px;
+    padding-left: 42px;
+    border-right: 0;
+    border-radius: var(--radius) 0 0 var(--radius);
+    background: var(--c-surface);
+}
+
+.header-search input[type="search"]:focus {
+    background: var(--c-white);
+}
+
+.header-search .btn {
+    min-height: 46px;
+    border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin-left: auto;
+}
+
+.header-action {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-height: var(--control-h);
+    padding: 0 10px;
+    border-radius: var(--radius);
+    color: var(--c-navy);
+    font-size: var(--fs-small);
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.header-action:hover,
+.header-action[aria-current="page"] {
+    background: var(--c-surface);
+    color: var(--c-navy);
+}
+
+.cart-count {
+    display: inline-grid;
+    place-items: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    border-radius: var(--radius-pill);
+    background: var(--c-green);
+    color: var(--c-white);
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
+/* Category row */
+.category-nav {
+    border-top: 1px solid var(--c-rule);
+}
+
+.category-nav-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+}
+
+.category-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.category-links a,
+.category-extra a,
+.category-extra .btn-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-height: 48px;
+    border-bottom: 3px solid transparent;
+    color: var(--c-ink);
+    font-size: var(--fs-small);
+    font-weight: 550;
+    text-decoration: none;
+}
+
+.category-links a:hover,
+.category-extra a:hover {
+    color: var(--c-blue);
+}
+
+.category-links a[aria-current="page"],
+.category-extra a[aria-current="page"] {
+    border-bottom-color: var(--c-blue);
+    color: var(--c-blue);
+    font-weight: 700;
+}
+
+.category-links .category-all {
+    color: var(--c-blue);
+    font-weight: 700;
+}
+
+.category-extra {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    flex: none;
+}
+
+.category-extra .consult-link {
+    color: var(--c-green);
+    font-weight: 650;
+}
+
+.category-extra .btn-link {
+    padding: 0;
+    color: var(--c-muted);
+    font-size: var(--fs-small);
+}
+
+.logout-form {
+    margin: 0;
+}
+
+.menu-only {
     display: none;
 }
 
-@media (max-width: 700px) {
-    .pharmacy-navbar.has-menu {
-        justify-content: flex-start;
+.menu-button {
+    display: none;
+}
+
+/* Tablet: keep one row by letting the category links scroll sideways. */
+@media (max-width: 1100px) {
+    .category-links {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: thin;
     }
 
-    .pharmacy-navbar.has-menu .menu-toggle {
-        display: flex;
-        order: 2;
-        border-color: #084B7B;
-        background-color: #FFFFFF;
-        color: #084B7B;
+    .category-links li {
+        flex: none;
+    }
+}
+
+/* Phone: menu button, logo and icons on one row, search below, categories behind the menu. */
+@media (max-width: 760px) {
+    .top-strip-links {
+        display: none !important;
     }
 
-    .pharmacy-navbar.has-menu .account-links {
-        order: 1;
-        margin-left: auto;
+    .top-strip-inner {
+        justify-content: center;
     }
 
-    /* Closed: only the logo, the cart and the Menu button show. */
-    .pharmacy-navbar.has-menu:not(.menu-open) > a:not(.navbar-logo),
-    .pharmacy-navbar.has-menu:not(.menu-open) .account-links > :not(.navbar-cart) {
+    .header-main {
+        flex-wrap: wrap;
+        gap: 4px var(--space-1);
+        min-height: 0;
+        padding-block: 10px 12px;
+    }
+
+    .brand img {
+        width: 40px;
+        height: 40px;
+    }
+
+    .brand-name {
+        font-size: 1.125rem;
+    }
+
+    .header-search {
+        order: 5;
+        flex-basis: 100%;
+        max-width: none;
+        margin-top: 6px;
+    }
+
+    .header-action {
+        padding: 0 8px;
+    }
+
+    .header-action .header-action-text {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+
+    .header-action .cart-count {
+        position: absolute;
+        top: 2px;
+        right: -2px;
+        min-width: 20px;
+        height: 20px;
+        font-size: 0.6875rem;
+    }
+
+    .site-header.has-menu .menu-button {
+        display: inline-grid;
+        place-items: center;
+        width: var(--control-h);
+        height: var(--control-h);
+        margin-left: -8px;
+        padding: 0;
+        border: 0;
+        border-radius: var(--radius);
+        background: none;
+        color: var(--c-navy);
+        cursor: pointer;
+    }
+
+    .site-header.has-menu .category-nav {
         display: none;
     }
 
-    .pharmacy-navbar.menu-open .menu-toggle {
-        margin-left: auto;
+    .site-header.menu-open .category-nav {
+        display: block;
+        max-height: calc(100vh - 140px);
+        overflow-y: auto;
     }
 
-    /* Open: every link gets its own full-width row below. */
-    .pharmacy-navbar.menu-open > a:not(.navbar-logo) {
-        order: 3;
-        flex-basis: 100%;
-        justify-content: flex-start;
-        padding: 12px 10px;
+    .category-nav-inner {
+        display: block;
+        padding-block: var(--space-1) var(--space-2);
     }
 
-    .pharmacy-navbar.menu-open .account-links {
-        order: 4;
-        flex-basis: 100%;
-        justify-content: flex-start;
-        margin: 6px 0 8px;
+    .category-links {
+        display: grid;
+        gap: 0;
+        overflow: visible;
+    }
+
+    .category-links a,
+    .category-extra a,
+    .category-extra .btn-link {
+        width: 100%;
+        border-bottom: 1px solid var(--c-rule);
+    }
+
+    .category-links a[aria-current="page"] {
+        border-bottom-color: var(--c-rule);
+        box-shadow: inset 3px 0 0 var(--c-blue);
+        padding-left: 12px;
+    }
+
+    .menu-only {
+        display: block;
+    }
+
+    .category-extra {
+        display: grid;
+        gap: 0;
     }
 }

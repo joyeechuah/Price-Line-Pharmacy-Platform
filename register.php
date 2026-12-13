@@ -1,6 +1,7 @@
 <?php
 // STEP 1: Start the session.
 require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/icons.php';
 
 // Registration is for guests. Logged-in users already have an account.
 if (!isGuest()) {
@@ -65,88 +66,65 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Register | Price Line Pharmacy</title>
-
-    <link rel="stylesheet" href="CSS/customer.css">
+    <title>Create an account | Price Line Pharmacy</title>
     <link rel="stylesheet" href="CSS/base.css">
+    <link rel="stylesheet" href="CSS/navbar.css">
+    <link rel="stylesheet" href="CSS/customer.css">
     <script src="js/site.js" defer></script>
 </head>
-
-<body class="login-page">
-    <main class="login-box">
-
-        <a href="homepage.php">
-            <img src="images/PriceLine Pharmacy Logo in Blue and Green.png"
-                 alt="Price Line Pharmacy home"
-                 class="login-logo">
+<body class="auth-page">
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    <header class="auth-header">
+        <a href="homepage.php" class="brand">
+            <img src="images/logo-mark.png" alt="" width="40" height="40">
+            <span class="brand-text">
+                <span class="brand-name">Price <span>Line</span></span>
+                <span class="brand-sub">Pharmacy</span>
+            </span>
+            <span class="visually-hidden">, back to the homepage</span>
         </a>
+    </header>
+    <main id="main-content" class="auth-main">
+        <div class="auth-card">
+            <h1>Create an account</h1>
+            <p class="muted">Check out, follow your orders and ask a pharmacist.</p>
 
-        <h1>Create Account</h1>
-        <p>Join Price Line Pharmacy and start shopping.</p>
+            <?php if ($error !== ''): ?>
+                <p class="customer-error" role="alert"><?php echo htmlspecialchars($error); ?></p>
+            <?php endif; ?>
 
-        <?php if ($error !== ''): ?>
-            <p class="register-error" role="alert">
-                <?php echo htmlspecialchars($error); ?>
-            </p>
-        <?php endif; ?>
+            <form action="register.php" method="POST">
+                <div class="field">
+                    <label for="name">Full name</label>
+                    <input type="text" id="name" name="name" value="<?php echo htmlspecialchars($name); ?>" maxlength="100" autocomplete="name" required>
+                </div>
+                <div class="field">
+                    <label for="email">Email address</label>
+                    <input type="email" id="email" name="email" value="<?php echo htmlspecialchars($email); ?>" maxlength="255" autocomplete="email" required>
+                </div>
+                <div class="field">
+                    <label for="password">Password</label>
+                    <p class="hint" id="password-hint">At least 8 characters.</p>
+                    <input type="password" id="password" name="password" minlength="8" maxlength="72" autocomplete="new-password" aria-describedby="password-hint" required>
+                </div>
+                <div class="field">
+                    <label for="confirm_password">Confirm password</label>
+                    <input type="password" id="confirm_password" name="confirm_password" minlength="8" maxlength="72" autocomplete="new-password" required>
+                </div>
+                <button type="submit" class="btn btn-blue btn-block">Create account</button>
+            </form>
 
-        <form action="register.php" method="POST">
-
-            <label for="name">Full Name</label>
-            <input type="text"
-                   id="name"
-                   name="name"
-                   value="<?php echo htmlspecialchars($name); ?>"
-                   placeholder="Enter your full name"
-                   maxlength="100"
-                   autocomplete="name"
-                   required>
-
-            <label for="email">Email</label>
-            <input type="email"
-                   id="email"
-                   name="email"
-                   value="<?php echo htmlspecialchars($email); ?>"
-                   placeholder="Enter your email"
-                   maxlength="255"
-                   autocomplete="email"
-                   required>
-
-            <label for="password">Password</label>
-            <input type="password"
-                   id="password"
-                   name="password"
-                   placeholder="At least 8 characters"
-                   minlength="8"
-                   maxlength="72"
-                   autocomplete="new-password"
-                   required>
-
-            <label for="confirm_password">Confirm Password</label>
-            <input type="password"
-                   id="confirm_password"
-                   name="confirm_password"
-                   placeholder="Enter your password again"
-                   minlength="8"
-                   maxlength="72"
-                   autocomplete="new-password"
-                   required>
-
-            <button type="submit">Create Account</button>
-        </form>
-
-        <p class="login-register">
-            Already have an account?
-            <a href="login.php">Log In</a>
-        </p>
-
-        <a href="homepage.php">Back to Home</a>
-
+            <p class="auth-switch">Already have an account? <a href="login.php">Log in</a></p>
+        </div>
+        <a href="homepage.php" class="back-link"><?php echo icon('arrow-left', 18); ?>Back to the shop</a>
     </main>
+
+    <footer class="auth-footer">
+        <p>&copy; <?php echo date('Y'); ?> Price Line Pharmacy. Malaysia.</p>
+    </footer>
 </body>
 </html>

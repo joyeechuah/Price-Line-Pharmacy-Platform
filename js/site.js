@@ -1,62 +1,71 @@
 // Small interactive touches for every page.
 // Each part only runs if its elements are on the page. Without JavaScript the
-// site still works: forms submit normally and every link stays visible.
+// site still works: forms submit normally, links stay visible and every
+// carousel slide can be reached with its own link.
 
 document.addEventListener('DOMContentLoaded', function () {
     setUpMenuButton();
-    setUpNavbarHeight();
+    setUpHeaderHeight();
     setUpQuantitySteppers();
     setUpPasswordToggles();
     setUpAddToCart();
-    setUpCategoryChips();
     setUpLiveFilter();
+    setUpAutoSubmit();
+    setUpConfirmButtons();
+    setUpCarousel();
 });
 
-// Remember how tall the sticky navbar is, so other sticky parts can sit below it.
-function setUpNavbarHeight() {
-    var navbar = document.querySelector('.headbar');
-    if (!navbar) {
+// Remember how tall the sticky header is, so other sticky parts can sit below it.
+function setUpHeaderHeight() {
+    var header = document.querySelector('.site-header');
+    if (!header) {
         return;
     }
     function update() {
-        document.documentElement.style.setProperty('--nav-h', navbar.offsetHeight + 'px');
+        document.documentElement.style.setProperty('--nav-h', header.offsetHeight + 'px');
     }
     update();
-    // Measure again whenever the navbar changes size (window resized, menu opened).
     if (window.ResizeObserver) {
-        new ResizeObserver(update).observe(navbar);
+        new ResizeObserver(update).observe(header);
     } else {
         window.addEventListener('resize', update);
     }
 }
 
-// On small screens, fold the navbar links behind a Menu button.
+// On phones, fold the category links behind the menu button.
 function setUpMenuButton() {
-    var navbar = document.querySelector('.pharmacy-navbar');
-    if (!navbar) {
+    var header = document.querySelector('.site-header');
+    var button = header && header.querySelector('.menu-button');
+    if (!button) {
         return;
     }
-    navbar.id = navbar.id || 'site-menu';
+    var label = button.querySelector('.visually-hidden');
+    button.hidden = false;
+    header.classList.add('has-menu');
 
-    var button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'menu-toggle';
-    button.textContent = 'Menu';
-    button.setAttribute('aria-expanded', 'false');
-    button.setAttribute('aria-controls', navbar.id);
-    navbar.appendChild(button);
-    navbar.classList.add('has-menu');
+    function setOpen(open) {
+        header.classList.toggle('menu-open', open);
+        button.setAttribute('aria-expanded', open ? 'true' : 'false');
+        label.textContent = open ? 'Close menu' : 'Menu';
+    }
 
     button.addEventListener('click', function () {
-        var open = navbar.classList.toggle('menu-open');
-        button.setAttribute('aria-expanded', open ? 'true' : 'false');
-        button.textContent = open ? 'Close' : 'Menu';
+        setOpen(!header.classList.contains('menu-open'));
+    });
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && header.classList.contains('menu-open')) {
+            setOpen(false);
+            button.focus();
+        }
     });
 }
 
 // Add minus and plus buttons around every quantity box.
 function setUpQuantitySteppers() {
     document.querySelectorAll('input.quantity-input').forEach(function (input) {
+        if (input.disabled) {
+            return;
+        }
         var wrapper = document.createElement('span');
         wrapper.className = 'stepper';
         input.parentNode.insertBefore(wrapper, input);
@@ -67,6 +76,12 @@ function setUpQuantitySteppers() {
         wrapper.appendChild(input);
         wrapper.appendChild(plus);
 
+        function updateButtons() {
+            var value = Number(input.value);
+            minus.disabled = input.min !== '' && value <= Number(input.min);
+            plus.disabled = input.max !== '' && value >= Number(input.max);
+        }
+
         minus.addEventListener('click', function () {
             input.stepDown();
             input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -75,6 +90,8 @@ function setUpQuantitySteppers() {
             input.stepUp();
             input.dispatchEvent(new Event('input', { bubbles: true }));
         });
+        input.addEventListener('input', updateButtons);
+        updateButtons();
     });
 }
 
@@ -94,9 +111,6 @@ function setUpPasswordToggles() {
         wrapper.className = 'password-field';
         input.parentNode.insertBefore(wrapper, input);
         wrapper.appendChild(input);
-        // Move the box's bottom space onto the wrapper, so the button centres on the box.
-        wrapper.style.marginBottom = getComputedStyle(input).marginBottom;
-        input.style.marginBottom = '0';
 
         var button = document.createElement('button');
         button.type = 'button';
@@ -137,7 +151,7 @@ function showToast(text, isError) {
     }, 3500);
 }
 
-// Add to Cart without reloading the page. The server does exactly the same
+// Add to cart without reloading the page. The server does exactly the same
 // checks as before; this only reads its answer and updates the cart count.
 function setUpAddToCart() {
     document.querySelectorAll('form.customer-cart-form').forEach(function (form) {
@@ -148,9 +162,10 @@ function setUpAddToCart() {
             event.preventDefault();
 
             var button = form.querySelector('button[type="submit"]');
-            var buttonText = button.textContent;
+            var text = button.querySelector('span') || button;
+            var buttonText = text.textContent;
             button.disabled = true;
-            button.textContent = 'Adding...';
+            text.textContent = 'Adding';
 
             fetch(form.action, { method: 'POST', body: new FormData(form), credentials: 'same-origin' })
                 .then(function (response) {
@@ -170,12 +185,16 @@ function setUpAddToCart() {
                     }
 
                     if (success) {
-                        showToast(success.textContent, false);
-                        button.textContent = 'Added';
-                        form.querySelector('input.quantity-input').value = 1;
+                        showToast(success.textContent.trim(), false);
+                        text.textContent = 'Added';
+                        var quantity = form.querySelector('input.quantity-input');
+                        if (quantity) {
+                            quantity.value = 1;
+                            quantity.dispatchEvent(new Event('input', { bubbles: true }));
+                        }
                     } else {
-                        showToast(error ? error.textContent : 'The cart could not be updated. Please try again.', true);
-                        button.textContent = buttonText;
+                        showToast(error ? error.textContent.trim() : 'The cart could not be updated. Please try again.', true);
+                        text.textContent = buttonText;
                     }
                 })
                 .catch(function () {
@@ -184,14 +203,14 @@ function setUpAddToCart() {
                 .finally(function () {
                     button.disabled = false;
                     setTimeout(function () {
-                        button.textContent = buttonText;
+                        text.textContent = buttonText;
                     }, 1500);
                 });
         });
     });
 }
 
-// Briefly enlarge the cart button so the new count is noticed.
+// Briefly enlarge the cart count so the change is noticed.
 function bumpCart() {
     var cart = document.querySelector('.navbar-cart');
     if (!cart) {
@@ -202,83 +221,174 @@ function bumpCart() {
     cart.classList.add('cart-bump');
 }
 
-// Highlight the category button for the section on screen.
-function setUpCategoryChips() {
-    var chips = document.querySelectorAll('.shop-chips a[data-section]');
-    if (chips.length === 0 || !window.IntersectionObserver) {
-        return;
-    }
-    var bar = document.querySelector('.shop-chips');
-
-    var observer = new IntersectionObserver(function (entries) {
-        entries.forEach(function (entry) {
-            if (!entry.isIntersecting) {
-                return;
-            }
-            chips.forEach(function (chip) {
-                var active = chip.dataset.section === entry.target.id;
-                chip.classList.toggle('chip-active', active);
-                if (active) {
-                    // Keep the active button visible when the row scrolls sideways.
-                    bar.scrollTo({ left: chip.offsetLeft - 16, behavior: 'smooth' });
-                }
-            });
-        });
-    }, { rootMargin: '-45% 0px -50% 0px' });
-
-    chips.forEach(function (chip) {
-        var section = document.getElementById(chip.dataset.section);
-        if (section) {
-            observer.observe(section);
-        }
-    });
-}
-
-// Filter the products on the page while the customer types.
+// Filter the product cards on the catalogue page while the customer types.
 // Pressing Search still asks the server, exactly as before.
 function setUpLiveFilter() {
     var input = document.querySelector('input[data-live-filter]');
-    if (!input) {
+    var cards = document.querySelectorAll('.catalogue-grid .product-card');
+    if (!input || cards.length === 0) {
         return;
     }
     var status = document.querySelector('.live-filter-status');
+    var count = document.querySelector('.catalogue-count');
+    var startText = count ? count.textContent : '';
 
     input.addEventListener('input', function () {
         var term = input.value.trim().toLowerCase();
         var shown = 0;
 
-        document.querySelectorAll('.customer-category').forEach(function (section) {
-            var cards = section.querySelectorAll('.customer-product-card');
-            var visible = 0;
-            cards.forEach(function (card) {
-                // Only search the product name and description, not the button text.
-                var name = card.querySelector('h3');
-                var description = card.querySelector('.customer-description');
-                var text = (name ? name.textContent : '') + ' ' + (description ? description.textContent : '');
-                var match = term === '' || text.toLowerCase().indexOf(term) !== -1;
-                card.hidden = !match;
-                if (match) {
-                    visible++;
-                }
-            });
-            shown += visible;
-
-            var count = section.querySelector('.customer-category-heading p');
-            if (count && cards.length > 0) {
-                count.textContent = visible === 1 ? '1 product' : visible + ' products';
+        cards.forEach(function (card) {
+            var name = card.querySelector('.product-card-name');
+            var category = card.querySelector('.product-card-category');
+            var text = (name ? name.textContent : '') + ' ' + (category ? category.textContent : '');
+            var match = term === '' || text.toLowerCase().indexOf(term) !== -1;
+            card.hidden = !match;
+            if (match) {
+                shown++;
             }
-            // Hide a whole category when nothing in it matches.
-            section.hidden = term !== '' && cards.length > 0 && visible === 0;
         });
 
+        if (count) {
+            count.textContent = term === '' ? startText : (shown === 1 ? '1 product' : shown + ' products');
+        }
         if (status) {
             if (term === '') {
                 status.textContent = '';
             } else if (shown === 0) {
-                status.textContent = 'No products on this page match "' + input.value.trim() + '". Press Search to check again.';
+                status.textContent = 'No products on this page match "' + input.value.trim() + '". Press Search to check the whole shop.';
             } else {
                 status.textContent = 'Showing ' + shown + (shown === 1 ? ' product' : ' products') + ' for "' + input.value.trim() + '".';
             }
         }
     });
+}
+
+// Filter forms apply as soon as a choice changes. Their Apply button stays for
+// keyboard users who prefer it and for browsers without JavaScript.
+function setUpAutoSubmit() {
+    // Listen on the document, so controls placed outside their form (form="...") also work.
+    document.addEventListener('change', function (event) {
+        var form = event.target.form;
+        if (form && form.hasAttribute('data-auto-submit') &&
+            event.target.matches('select, input[type="checkbox"], input[type="radio"]')) {
+            form.requestSubmit ? form.requestSubmit() : form.submit();
+        }
+    });
+
+    // On phones, start with the catalogue filters folded away.
+    var filters = document.querySelector('details.filters');
+    if (filters && window.matchMedia('(max-width: 860px)').matches) {
+        filters.open = false;
+    }
+}
+
+// Ask before a button removes or deletes something.
+// Buttons carry data-confirm="Question" and optionally data-confirm-action="Remove".
+function setUpConfirmButtons() {
+    var buttons = document.querySelectorAll('button[data-confirm]');
+    if (buttons.length === 0) {
+        return;
+    }
+
+    var dialog = null;
+    if (window.HTMLDialogElement) {
+        dialog = document.createElement('dialog');
+        dialog.className = 'confirm-dialog';
+        dialog.setAttribute('aria-labelledby', 'confirm-title');
+        dialog.innerHTML = '<h2 id="confirm-title">Please confirm</h2><p id="confirm-text"></p>' +
+            '<form method="dialog" class="dialog-actions">' +
+            '<button type="submit" value="cancel" class="btn btn-secondary">Cancel</button>' +
+            '<button type="submit" value="confirm" class="btn btn-danger" id="confirm-ok">Confirm</button></form>';
+        document.body.appendChild(dialog);
+    }
+
+    buttons.forEach(function (button) {
+        button.addEventListener('click', function (event) {
+            if (button.dataset.confirmed === 'yes') {
+                button.dataset.confirmed = '';
+                return; // Second click after confirming: let the form submit.
+            }
+            event.preventDefault();
+
+            if (!dialog) {
+                if (window.confirm(button.dataset.confirm)) {
+                    button.dataset.confirmed = 'yes';
+                    button.click();
+                }
+                return;
+            }
+
+            dialog.querySelector('#confirm-text').textContent = button.dataset.confirm;
+            dialog.querySelector('#confirm-ok').textContent = button.dataset.confirmAction || 'Confirm';
+            dialog.returnValue = '';
+            dialog.showModal();
+            dialog.addEventListener('close', function onClose() {
+                dialog.removeEventListener('close', onClose);
+                if (dialog.returnValue === 'confirm') {
+                    button.dataset.confirmed = 'yes';
+                    button.click(); // Submits the form with this button's name and value.
+                } else {
+                    button.focus();
+                }
+            });
+        });
+    });
+}
+
+// Homepage hero: show one slide at a time with previous and next buttons.
+function setUpCarousel() {
+    var carousel = document.querySelector('[data-carousel]');
+    if (!carousel) {
+        return;
+    }
+    var slides = carousel.querySelectorAll('.hero-slide');
+    var current = carousel.querySelector('[data-carousel-current]');
+    var dots = carousel.querySelectorAll('.hero-dot');
+    var index = 0;
+
+    function show(next) {
+        index = (next + slides.length) % slides.length;
+        slides.forEach(function (slide, i) {
+            slide.hidden = i !== index;
+        });
+        dots.forEach(function (dot, i) {
+            if (i === index) {
+                dot.setAttribute('aria-current', 'true');
+            } else {
+                dot.removeAttribute('aria-current');
+            }
+        });
+        if (current) {
+            current.textContent = String(index + 1).padStart(2, '0');
+        }
+    }
+
+    // The controls are hidden in the HTML, so without JavaScript only the first slide shows.
+    carousel.querySelector('[data-carousel-controls]').hidden = false;
+
+    // The other banners are large, so fetch them only after the page has loaded,
+    // but before anyone moves to them, so a slide is never shown empty.
+    function loadOtherSlides() {
+        carousel.querySelectorAll('img[loading="lazy"]').forEach(function (img) {
+            img.loading = 'eager';
+        });
+    }
+    if (document.readyState === 'complete') {
+        loadOtherSlides();
+    } else {
+        window.addEventListener('load', loadOtherSlides);
+    }
+    carousel.querySelector('[data-carousel-prev]').addEventListener('click', function () {
+        show(index - 1);
+    });
+    carousel.querySelector('[data-carousel-next]').addEventListener('click', function () {
+        show(index + 1);
+    });
+    dots.forEach(function (dot, i) {
+        dot.addEventListener('click', function (event) {
+            event.preventDefault();
+            show(i);
+        });
+    });
+    show(0);
 }

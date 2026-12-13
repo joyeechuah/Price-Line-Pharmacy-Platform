@@ -1,6 +1,7 @@
 <?php
 // STEP 1: Start the session and connect to the database.
 require_once __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/icons.php';
 require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/includes/cart.php';
 
@@ -59,65 +60,64 @@ if (isCustomer()) {
 }
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Log In | Price Line Pharmacy</title>
-
-    <link rel="stylesheet" href="CSS/customer.css">
+    <title>Log in | Price Line Pharmacy</title>
     <link rel="stylesheet" href="CSS/base.css">
+    <link rel="stylesheet" href="CSS/navbar.css">
+    <link rel="stylesheet" href="CSS/customer.css">
     <script src="js/site.js" defer></script>
 </head>
-
-<body class="login-page">
-    <main class="login-box">
-        <a href="homepage.php">
-            <img src="images/PriceLine Pharmacy Logo in Blue and Green.png"
-                 alt="Price Line Pharmacy home"
-                 class="login-logo">
+<body class="auth-page">
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    <header class="auth-header">
+        <a href="homepage.php" class="brand">
+            <img src="images/logo-mark.png" alt="" width="40" height="40">
+            <span class="brand-text">
+                <span class="brand-name">Price <span>Line</span></span>
+                <span class="brand-sub">Pharmacy</span>
+            </span>
+            <span class="visually-hidden">, back to the homepage</span>
         </a>
+    </header>
+    <main id="main-content" class="auth-main">
+        <div class="auth-card">
+            <h1>Log in</h1>
+            <p class="muted">Welcome back to Price Line Pharmacy.</p>
+            <?php $nextPage = $_SESSION['after_login'] ?? ''; ?>
+            <?php if ($nextPage === 'customer/checkout.php'): ?>
+                <p class="alert alert-info"><?php echo icon('info', 18); ?><span>Log in to continue to checkout. Your items stay in your cart.</span></p>
+            <?php elseif ($nextPage === 'customer/consultation.php'): ?>
+                <p class="alert alert-info"><?php echo icon('info', 18); ?><span>Log in to send a question to a pharmacist.</span></p>
+            <?php elseif ($nextPage !== ''): ?>
+                <p class="alert alert-info"><?php echo icon('info', 18); ?><span>Please log in to view that page.</span></p>
+            <?php endif; ?>
 
-        <h1>Welcome Back</h1>
-        <p>Log in to your Price Line Pharmacy account.</p>
-        <?php if (($_SESSION['after_login'] ?? '') === 'customer/checkout.php'): ?>
-            <p>Please log in to continue to checkout. Your guest cart will be kept.</p>
-        <?php endif; ?>
+            <?php if ($error !== ''): ?>
+                <p class="customer-error" role="alert"><?php echo htmlspecialchars($error); ?></p>
+            <?php endif; ?>
 
-        <?php if ($error !== ''): ?>
-            <p class="register-error" role="alert"><?php echo htmlspecialchars($error); ?></p>
-        <?php endif; ?>
+            <form action="login.php" method="POST">
+                <div class="field">
+                    <label for="email">Email address</label>
+                    <input type="email" id="email" name="email" value="<?php echo htmlspecialchars($email); ?>" autocomplete="username" required>
+                </div>
+                <div class="field">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" autocomplete="current-password" required>
+                </div>
+                <button type="submit" class="btn btn-blue btn-block">Log in</button>
+            </form>
 
-        <form action="login.php" method="POST">
-            <label for="email">Email</label>
-
-            <input type="email"
-                   id="email"
-                   name="email"
-                   value="<?php echo htmlspecialchars($email); ?>"
-                   placeholder="Enter your email"
-                   autocomplete="username"
-                   required>
-
-            <label for="password">Password</label>
-
-            <input type="password"
-                   id="password"
-                   name="password"
-                   placeholder="Enter your password"
-                   autocomplete="current-password"
-                   required>
-
-            <button type="submit">Log In</button>
-        </form>
-
-        <p class="login-register">
-            Don't have an account?
-            <a href="register.php">Register</a>
-        </p>
-
-        <a href="homepage.php">Back to Home</a>
+            <p class="auth-switch">New to Price Line Pharmacy? <a href="register.php">Create an account</a></p>
+        </div>
+        <a href="homepage.php" class="back-link"><?php echo icon('arrow-left', 18); ?>Back to the shop</a>
     </main>
+
+    <footer class="auth-footer">
+        <p>&copy; <?php echo date('Y'); ?> Price Line Pharmacy. Malaysia.</p>
+    </footer>
 </body>
 </html>

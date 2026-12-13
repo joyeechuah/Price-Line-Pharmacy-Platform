@@ -9,6 +9,7 @@ if (!isPharmacist()) {
 
 // STEP 2: Connect to the database.
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../includes/catalogue.php';
 
 // STEP 3: Set starting values.
 $message = $_SESSION['pharmacist_message'] ?? '';
@@ -54,75 +55,44 @@ if ($status === 'all') {
     $stmt->execute([$status]);
 }
 $requests = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+// Count the requests in each status for the filter.
+$statusCounts = ['pending' => 0, 'contacted' => 0];
+foreach ($pdo->query('SELECT status, COUNT(*) AS total FROM consultations GROUP BY status') as $row) {
+    $statusCounts[$row['status']] = (int) $row['total'];
+}
+$canDelete = false;
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Consultations | Price Line Pharmacy</title>
-    <link rel="stylesheet" href="../CSS/pharmacist.css">
-    <link rel="stylesheet" href="../CSS/navbar.css">
-    <link rel="stylesheet" href="../CSS/footer.css">
     <link rel="stylesheet" href="../CSS/base.css">
+    <link rel="stylesheet" href="../CSS/footer.css">
+    <link rel="stylesheet" href="../CSS/admin.css">
     <script src="../js/site.js" defer></script>
 </head>
-<!-- Reuse the existing panel styles to keep the pages consistent. -->
-<body class="admin-page" id="page-top">
-<?php $currentPage = 'consultation'; require __DIR__ . '/../includes/staff-navbar.php'; ?>
+<body class="staff-page">
+<?php $currentPage = 'consultation'; $pageTitle = 'Consultations'; require __DIR__ . '/../includes/staff-navbar.php'; ?>
 
-    <main class="admin-content">
-        <h2>Consultation Requests</h2>
-        <p>Review customer questions. After contacting a customer, mark their request as contacted.</p>
+    <main id="main-content" class="staff-main">
+        <div class="staff-head">
+            <div>
+                <p class="eyebrow">Pharmacist</p>
+                <h1>Consultations</h1>
+                <p>Contact customers about their questions, then mark each request as contacted. Earliest preferred time first.</p>
+            </div>
+        </div>
 
         <?php if ($message !== ''): ?>
             <p class="admin-success" role="status"><?php echo htmlspecialchars($message); ?></p>
         <?php endif; ?>
 
-        <section class="consultation-card admin-form-card">
-            <h3>Filter Requests</h3>
-            <form action="consultation.php" method="GET" class="admin-form">
-                <label for="status">Contact Status</label>
-                <select id="status" name="status">
-                    <option value="all" <?php if ($status === 'all') echo 'selected'; ?>>All</option>
-                    <option value="pending" <?php if ($status === 'pending') echo 'selected'; ?>>Pending</option>
-                    <option value="contacted" <?php if ($status === 'contacted') echo 'selected'; ?>>Contacted</option>
-                </select>
-                <button type="submit">Show Requests</button>
-            </form>
-        </section>
-
-        <?php if (empty($requests)): ?>
-            <p>No consultation requests found for this selection.</p>
-        <?php endif; ?>
-
-        <div class="consultation-list">
-            <?php foreach ($requests as $request): ?>
-                <article class="consultation-card">
-                    <h3>Request #<?php echo htmlspecialchars($request['consultation_id']); ?></h3>
-                    <p><strong>Customer:</strong> <?php echo htmlspecialchars($request['customer_name']); ?></p>
-                    <p><strong>Email:</strong> <?php echo htmlspecialchars($request['customer_email']); ?></p>
-                    <p><strong>Contact Number:</strong> <?php echo htmlspecialchars($request['contact_number']); ?></p>
-                    <p><strong>Preferred Date and Time:</strong> <?php echo htmlspecialchars($request['preferred_datetime']); ?></p>
-                    <p><strong>Submitted:</strong> <?php echo htmlspecialchars($request['created_at']); ?></p>
-                    <p><strong>Question:</strong><br><?php echo nl2br(htmlspecialchars($request['question'])); ?></p>
-                    <p>
-                        <strong>Status:</strong>
-                        <span class="consultation-status"><?php echo htmlspecialchars(ucfirst($request['status'])); ?></span>
-                    </p>
-
-                    <form action="consultation.php?status=<?php echo htmlspecialchars($status); ?>" method="POST" class="consultation-actions">
-                        <input type="hidden" name="consultation_id" value="<?php echo htmlspecialchars($request['consultation_id']); ?>">
-                        <button type="submit" name="action" value="contacted"
-                            <?php if ($request['status'] === 'contacted') echo 'class="disabled-button" disabled'; ?>>
-                            Mark as Contacted
-                        </button>
-                    </form>
-                </article>
-            <?php endforeach; ?>
-        </div>
+<?php require __DIR__ . '/../includes/consultation-table.php'; ?>
     </main>
 
-<?php $footerBase = '../'; require __DIR__ . '/../includes/footer.php'; ?>
+<?php $footerBase = '../'; $footerVariant = 'staff'; require __DIR__ . '/../includes/footer.php'; ?>
 </body>
 </html>

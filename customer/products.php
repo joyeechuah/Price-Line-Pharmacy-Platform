@@ -3,212 +3,244 @@
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/cart.php';
+require_once __DIR__ . '/../includes/catalogue.php';
 
 $user = $_SESSION['user'] ?? null;
-$isCustomer = isCustomer();
+$canBuy = !$user || isCustomer();
 $error = '';
 $message = $_SESSION['cart_message'] ?? '';
 unset($_SESSION['cart_message']);
 
-// STEP 2: Read the search and category filters.
-$search   = trim($_GET['q'] ?? '');
-$category = $_GET['category'] ?? '';
-$validCategories = ['vitamins', 'skincare', 'mom-baby', 'medical', 'healthy-food'];
-if (!in_array($category, $validCategories)) {
-    $category = ''; // Unknown category: show all categories.
+// STEP 2: Read the search and filters. Unknown values fall back to "show everything".
+$search = trim($_GET['q'] ?? '');
+
+$categoryId = $_GET['category'] ?? '';
+$activeCategory = findCategory($categoryId);
+if (!$activeCategory || $activeCategory['id'] !== $categoryId) {
+    $activeCategory = null;
+    $categoryId = '';
 }
 
-// These five categories match the five product sections.
-$sections = [
-    ['id' => 'vitamins', 'name' => 'Vitamins & Supplements', 'category' => 'Vitamins and Supplements', 'banner' => '../images/customer-vitamins-banner.png'],
-    ['id' => 'skincare', 'name' => 'Skincare', 'category' => 'Skincare', 'banner' => '../images/customer-skincare-banner.png'],
-    ['id' => 'mom-baby', 'name' => 'Mom & Baby', 'category' => 'Mom and Baby', 'banner' => '../images/customer-mom-baby-banner.png'],
-    ['id' => 'medical', 'name' => 'Medical Supplies', 'category' => 'Medical Supplies', 'banner' => '../images/customer-medical-banner.png'],
-    ['id' => 'healthy-food', 'name' => 'Healthy Food & Beverages', 'category' => 'Healthy Food and Beverages', 'banner' => '../images/customer-healthy-food-banner.png']
+$priceRanges = [
+    'under-50' => ['Under RM 50',       ' AND price < 50'],
+    '50-100'   => ['RM 50 to RM 100',   ' AND price >= 50 AND price <= 100'],
+    'over-100' => ['Over RM 100',       ' AND price > 100'],
 ];
+$price = $_GET['price'] ?? '';
+if (!isset($priceRanges[$price])) {
+    $price = '';
+}
 
-// Keep the same search after adding a product.
-$pageUrl = 'products.php?q=' . urlencode($search) . '&category=' . urlencode($category);
+$inStock = ($_GET['instock'] ?? '') === '1';
 
-// STEP 3: Add a product to a guest or customer cart.
+$sortOptions = [
+    'featured'   => ['Featured',            'product_id'],
+    'price-asc'  => ['Price: low to high',  'price, name'],
+    'price-desc' => ['Price: high to low',  'price DESC, name'],
+    'name'       => ['Name: A to Z',        'name'],
+];
+$sort = $_GET['sort'] ?? 'featured';
+if (!isset($sortOptions[$sort])) {
+    $sort = 'featured';
+}
+
+// Keep the same search and filters after adding a product.
+$filters = array_filter([
+    'q'        => $search,
+    'category' => $categoryId,
+    'price'    => $price,
+    'instock'  => $inStock ? '1' : '',
+    'sort'     => $sort === 'featured' ? '' : $sort,
+]);
+$pageUrl = 'products.php' . ($filters ? '?' . http_build_query($filters) : '');
+
+// STEP 3: Add a product to a guest or customer cart (checks are in includes/cart.php).
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $productId = (int) ($_POST['product_id'] ?? 0);
-    $quantity  = (int) ($_POST['quantity'] ?? 0);
-
-    $stmt = $pdo->prepare('SELECT name, stock FROM products WHERE product_id = ? AND is_active = 1');
-    $stmt->execute([$productId]);
-    $product = $stmt->fetch(PDO::FETCH_ASSOC);
-
-    // Count what is already in the cart, so the stock is not exceeded.
-    if ($isCustomer) {
-        $inCart = getCartQuantity($pdo, $user['user_id'], $productId);
-    } else {
-        $inCart = $_SESSION['guest_cart'][$productId] ?? 0;
-    }
-
-    if ($user && !$isCustomer) {
-        $error = 'Only customer accounts can add products to a cart.';
-    } elseif (!$product) {
-        $error = 'This product is no longer available.';
-    } elseif ($quantity < 1) {
-        $error = 'Enter a quantity of at least 1.';
-    } elseif ($inCart + $quantity > $product['stock']) {
-        $error = 'There is not enough stock for this quantity, including items already in your cart.';
-    } else {
-        if ($isCustomer) {
-            addToCart($pdo, $user['user_id'], $productId, $quantity);
-        } else {
-            // Guest carts store product IDs and quantities in the session.
-            $_SESSION['guest_cart'][$productId] = $inCart + $quantity;
-        }
-
-        $_SESSION['cart_message'] = $quantity . ' x ' . $product['name'] . ' added to your cart.';
+    $error = addToCartFromForm($pdo);
+    if ($error === '') {
         header('Location: ' . $pageUrl);
         exit;
     }
 }
 
-// STEP 4: Read the matching products and the cart quantity.
-$stmt = $pdo->prepare('SELECT * FROM products WHERE is_active = 1
-    AND (name LIKE ? OR description LIKE ? OR category LIKE ?) ORDER BY name');
+// STEP 4: Read the matching products. Only fixed SQL pieces are added; values are bound.
+$where = 'is_active = 1 AND (name LIKE ? OR description LIKE ? OR category LIKE ?)';
 $keyword = '%' . $search . '%';
-$stmt->execute([$keyword, $keyword, $keyword]);
+$params = [$keyword, $keyword, $keyword];
+if ($price !== '') {
+    $where .= $priceRanges[$price][1];
+}
+if ($inStock) {
+    $where .= ' AND stock > 0';
+}
+
+// Count the matches in each category for the filter list.
+$stmt = $pdo->prepare('SELECT category, COUNT(*) AS total FROM products WHERE ' . $where . ' GROUP BY category');
+$stmt->execute($params);
+$categoryCounts = [];
+foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+    $categoryCounts[$row['category']] = (int) $row['total'];
+}
+$allCount = array_sum($categoryCounts);
+
+if ($activeCategory) {
+    $where .= ' AND category = ?';
+    $params[] = $activeCategory['db'];
+}
+$stmt = $pdo->prepare('SELECT * FROM products WHERE ' . $where . ' ORDER BY ' . $sortOptions[$sort][1]);
+$stmt->execute($params);
 $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 $cartCount = getCartCount($pdo);
+$activeFilters = ($price !== '' ? 1 : 0) + ($inStock ? 1 : 0) + ($activeCategory ? 1 : 0);
+
+$pageHeading = $activeCategory ? $activeCategory['name'] : 'All products';
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Products | Price Line Pharmacy</title>
-    <link rel="stylesheet" href="../CSS/customer.css">
+    <title><?php echo htmlspecialchars($pageHeading); ?> | Price Line Pharmacy</title>
+    <link rel="stylesheet" href="../CSS/base.css">
     <link rel="stylesheet" href="../CSS/navbar.css">
     <link rel="stylesheet" href="../CSS/footer.css">
-    <link rel="stylesheet" href="../CSS/base.css">
+    <link rel="stylesheet" href="../CSS/customer.css">
     <script src="../js/site.js" defer></script>
 </head>
-<body class="customer-page" id="page-top">
-<?php $navBase = '../'; $currentPage = 'products'; require __DIR__ . '/../includes/navbar.php'; ?>
-    <header class="customer-header">
-
-        <div class="customer-intro">
-            <h1>Shop everyday essentials</h1>
-            <p>Browse our five categories and find what you need.</p>
-            <?php if ($isCustomer): ?>
-                <p>Welcome, <?php echo htmlspecialchars($user['name']); ?>! <strong>Items in cart: <span data-cart-count><?php echo $cartCount; ?></span></strong></p>
-            <?php elseif ($user && !$isCustomer): ?>
-                <p>Please use a customer account to add products to a cart.</p>
-            <?php endif; ?>
-
-            <form action="products.php" method="GET" class="customer-search" role="search">
-                <div class="customer-search-field">
-                    <label for="search">Search products</label>
-                    <input type="search" class="customer-input" id="search" name="q" data-live-filter value="<?php echo htmlspecialchars($search); ?>" placeholder="Search vitamins, skincare and more...">
-                </div>
-                <div>
-                    <label for="category">Category</label>
-                    <select id="category" name="category">
-                        <option value="">All categories</option>
-                        <?php foreach ($sections as $section): ?>
-                            <option value="<?php echo htmlspecialchars($section['id']); ?>" <?php if ($category === $section['id']) echo 'selected'; ?>><?php echo htmlspecialchars($section['name']); ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-                <button type="submit">Search</button>
-                <a href="products.php">Clear filters</a>
-            </form>
-            <p class="live-filter-status" role="status"></p>
-        </div>
-    </header>
-
-    <!-- Category buttons. With all categories shown they jump to each section;
-         with one category chosen they switch category. -->
-    <nav class="shop-chips" aria-label="Product categories">
-        <?php if ($category !== ''): ?>
-            <a href="products.php?q=<?php echo urlencode($search); ?>">All categories</a>
-        <?php endif; ?>
-        <?php foreach ($sections as $section): ?>
-            <?php if ($category === ''): ?>
-                <a href="#items-<?php echo htmlspecialchars($section['id']); ?>" data-section="<?php echo htmlspecialchars($section['id']); ?>"><?php echo htmlspecialchars($section['name']); ?></a>
-            <?php elseif ($category === $section['id']): ?>
-                <a href="products.php?q=<?php echo urlencode($search); ?>&amp;category=<?php echo htmlspecialchars($section['id']); ?>" class="chip-active" aria-current="page"><?php echo htmlspecialchars($section['name']); ?></a>
-            <?php else: ?>
-                <a href="products.php?q=<?php echo urlencode($search); ?>&amp;category=<?php echo htmlspecialchars($section['id']); ?>"><?php echo htmlspecialchars($section['name']); ?></a>
-            <?php endif; ?>
-        <?php endforeach; ?>
-    </nav>
-
-    <main class="customer-content">
-        <?php if ($message !== ''): ?>
-            <p class="customer-success" role="status"><?php echo htmlspecialchars($message); ?></p>
-        <?php endif; ?>
-        <?php if ($error !== ''): ?>
-            <p class="customer-error" role="alert"><?php echo htmlspecialchars($error); ?></p>
-        <?php endif; ?>
-        <?php foreach ($sections as $section): ?>
-            <?php
-            // Collect the products that belong to this section.
-            $sectionProducts = [];
-            foreach ($products as $product) {
-                if ($product['category'] === $section['category']) {
-                    $sectionProducts[] = $product;
-                }
-            }
-            ?>
-            <!-- Show every section, or only the one chosen in the category filter. -->
-            <?php if ($category === '' || $category === $section['id']): ?>
-                <section class="customer-category" id="<?php echo htmlspecialchars($section['id']); ?>" aria-labelledby="heading-<?php echo htmlspecialchars($section['id']); ?>">
-                    <a class="customer-banner" href="#items-<?php echo htmlspecialchars($section['id']); ?>" aria-label="Browse <?php echo htmlspecialchars($section['name']); ?>">
-                        <img src="<?php echo htmlspecialchars($section['banner']); ?>" alt="<?php echo htmlspecialchars($section['name']); ?>" width="2172" height="724" loading="lazy">
-                    </a>
-                    <div class="customer-category-heading" id="items-<?php echo htmlspecialchars($section['id']); ?>">
-                        <h2 id="heading-<?php echo htmlspecialchars($section['id']); ?>"><?php echo htmlspecialchars($section['name']); ?></h2>
-                        <?php if (count($sectionProducts) === 1): ?>
-                            <p>1 product</p>
+<body>
+<?php
+$navBase = '../';
+$currentPage = 'products';
+$navCategory = $categoryId;
+$searchValue = $search;
+$liveFilter = true;
+require __DIR__ . '/../includes/navbar.php';
+?>
+    <main id="main-content">
+        <div class="page-head">
+            <div class="container">
+                <nav class="breadcrumb" aria-label="Breadcrumb">
+                    <ol>
+                        <li><a href="../homepage.php">Home</a></li>
+                        <?php if ($activeCategory): ?>
+                            <li><a href="products.php">All products</a></li>
+                            <li aria-current="page"><?php echo htmlspecialchars($activeCategory['name']); ?></li>
                         <?php else: ?>
-                            <p><?php echo count($sectionProducts); ?> products</p>
+                            <li aria-current="page">All products</li>
+                        <?php endif; ?>
+                    </ol>
+                </nav>
+                <h1><?php echo htmlspecialchars($pageHeading); ?></h1>
+                <?php if ($search !== ''): ?>
+                    <p class="lead">Results for "<?php echo htmlspecialchars($search); ?>". <a href="<?php echo $activeCategory ? 'products.php?category=' . $categoryId : 'products.php'; ?>">Clear search</a></p>
+                <?php else: ?>
+                    <p class="lead">Browse health and personal care essentials from Price Line Pharmacy.</p>
+                <?php endif; ?>
+                <?php if ($user && !isCustomer()): ?>
+                    <p class="alert alert-info">You are signed in with a staff account. Use a customer account to add products to a cart.</p>
+                <?php endif; ?>
+            </div>
+        </div>
+
+        <div class="container catalogue">
+            <details class="filters" open>
+                <summary>
+                    <span><?php echo icon('grid', 18); ?> Filters</span>
+                    <?php if ($activeFilters > 0): ?><span class="badge badge-info"><?php echo $activeFilters; ?> active</span><?php endif; ?>
+                </summary>
+                <form action="products.php" method="GET" id="catalogue-filters" class="filter-form" data-auto-submit>
+                    <?php if ($search !== ''): ?>
+                        <input type="hidden" name="q" value="<?php echo htmlspecialchars($search); ?>">
+                    <?php endif; ?>
+
+                    <fieldset>
+                        <legend>Category</legend>
+                        <label class="filter-option">
+                            <input type="radio" name="category" value=""<?php if (!$activeCategory) echo ' checked'; ?>>
+                            <span>All products</span><span class="filter-count"><?php echo $allCount; ?></span>
+                        </label>
+                        <?php foreach (shopCategories() as $category): ?>
+                            <label class="filter-option">
+                                <input type="radio" name="category" value="<?php echo $category['id']; ?>"<?php if ($categoryId === $category['id']) echo ' checked'; ?>>
+                                <span><?php echo htmlspecialchars($category['name']); ?></span><span class="filter-count"><?php echo $categoryCounts[$category['db']] ?? 0; ?></span>
+                            </label>
+                        <?php endforeach; ?>
+                    </fieldset>
+
+                    <fieldset>
+                        <legend>Price</legend>
+                        <label for="price" class="visually-hidden">Price range</label>
+                        <select id="price" name="price">
+                            <option value="">Any price</option>
+                            <?php foreach ($priceRanges as $value => $range): ?>
+                                <option value="<?php echo $value; ?>"<?php if ($price === $value) echo ' selected'; ?>><?php echo $range[0]; ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </fieldset>
+
+                    <fieldset>
+                        <legend>Availability</legend>
+                        <label class="checkbox">
+                            <input type="checkbox" name="instock" value="1"<?php if ($inStock) echo ' checked'; ?>>
+                            In stock only
+                        </label>
+                    </fieldset>
+
+                    <div class="filter-actions">
+                        <button type="submit" class="btn btn-secondary btn-sm">Apply filters</button>
+                        <?php if ($activeFilters > 0 || $sort !== 'featured'): ?>
+                            <a href="products.php<?php echo $search !== '' ? '?q=' . urlencode($search) : ''; ?>" class="btn-link">Clear filters</a>
                         <?php endif; ?>
                     </div>
+                </form>
+            </details>
 
-                    <?php if (empty($sectionProducts)): ?>
-                        <?php if ($search !== ''): ?>
-                            <p class="customer-empty">No products match your search in this category.</p>
-                        <?php else: ?>
-                            <p class="customer-empty">No products available in this category yet.</p>
-                        <?php endif; ?>
-                    <?php else: ?>
-                        <div class="customer-product-grid">
-                            <?php foreach ($sectionProducts as $product): ?>
-                                <article class="customer-product-card">
-                                    <div class="product-shelf">
-                                        <img class="customer-product-image" src="../<?php echo htmlspecialchars($product['image_url']); ?>" alt="<?php echo htmlspecialchars($product['name']); ?>" loading="lazy">
-                                    </div>
-                                    <h3><?php echo htmlspecialchars($product['name']); ?></h3>
-                                    <p class="customer-description"><?php echo htmlspecialchars($product['description']); ?></p>
-                                    <p class="customer-price">RM <?php echo number_format((float) $product['price'], 2); ?></p>
-                                    <?php if ($product['stock'] < 1): ?>
-                                        <button type="button" class="disabled-button" disabled>Out of Stock</button>
-                                    <?php else: ?>
-                                        <?php if (!$user || $isCustomer): ?>
-                                            <form action="<?php echo htmlspecialchars($pageUrl); ?>" method="POST" class="customer-cart-form">
-                                                <input type="hidden" name="product_id" value="<?php echo (int) $product['product_id']; ?>">
-                                                <label for="quantity-<?php echo (int) $product['product_id']; ?>">Quantity</label>
-                                                <input type="number" class="customer-input quantity-input" id="quantity-<?php echo (int) $product['product_id']; ?>" name="quantity" min="1" max="<?php echo (int) $product['stock']; ?>" value="1" required>
-                                                <button type="submit">Add to Cart</button>
-                                            </form>
-                                        <?php else: ?>
-                                            <button type="button" class="disabled-button" disabled>Customer Account Required</button>
-                                        <?php endif; ?>
-                                    <?php endif; ?>
-                                </article>
+            <div class="catalogue-results">
+                <?php if ($message !== ''): ?>
+                    <p class="customer-success" role="status"><?php echo htmlspecialchars($message); ?></p>
+                <?php endif; ?>
+                <?php if ($error !== ''): ?>
+                    <p class="customer-error" role="alert"><?php echo htmlspecialchars($error); ?></p>
+                <?php endif; ?>
+
+                <?php if ($activeCategory): ?>
+                    <img class="category-banner" src="../<?php echo htmlspecialchars($activeCategory['banner']); ?>" alt="" width="2172" height="724">
+                <?php endif; ?>
+
+                <div class="results-bar">
+                    <p class="catalogue-count"><?php echo count($products) === 1 ? '1 product' : count($products) . ' products'; ?></p>
+                    <div class="sort-field">
+                        <label for="sort">Sort by</label>
+                        <select id="sort" name="sort" form="catalogue-filters">
+                            <?php foreach ($sortOptions as $value => $option): ?>
+                                <option value="<?php echo $value; ?>"<?php if ($sort === $value) echo ' selected'; ?>><?php echo $option[0]; ?></option>
                             <?php endforeach; ?>
-                        </div>
-                    <?php endif; ?>
-                </section>
-            <?php endif; ?>
-        <?php endforeach; ?>
+                        </select>
+                    </div>
+                </div>
+                <p class="live-filter-status" role="status"></p>
+
+                <?php if (empty($products)): ?>
+                    <div class="empty-state">
+                        <span class="icon-tile is-blue"><?php echo icon('search', 26); ?></span>
+                        <h2>No products found</h2>
+                        <?php if ($search !== ''): ?>
+                            <p>Nothing matches "<?php echo htmlspecialchars($search); ?>" with these filters. Try a different word or clear the filters.</p>
+                        <?php else: ?>
+                            <p>No products match these filters right now. Try another category or price range.</p>
+                        <?php endif; ?>
+                        <a href="products.php" class="btn btn-secondary">View all products</a>
+                    </div>
+                <?php else: ?>
+                    <div class="product-grid catalogue-grid">
+                        <?php foreach ($products as $product): ?>
+                            <?php renderProductCard($product, '../', $canBuy, 2, $pageUrl); ?>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+            </div>
+        </div>
     </main>
 
 <?php $footerBase = '../'; require __DIR__ . '/../includes/footer.php'; ?>

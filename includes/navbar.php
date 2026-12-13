@@ -1,53 +1,110 @@
 <?php
-// Shared navbar for the shop pages (home, products, cart, orders and so on).
+// Shared header for the shop pages (home, catalogue, product, cart, account and so on).
 // Pages set $currentPage and $cartCount before including this file.
-// Pages inside a folder also set $navBase = '../'.
-$navBase = $navBase ?? '';
+// Optional: $navBase = '../' for pages in a folder, $navCategory for the open category,
+// $searchValue to keep the search text, $liveFilter = true on the catalogue page.
+require_once __DIR__ . '/catalogue.php';
+
+$navBase     = $navBase ?? '';
 $currentPage = $currentPage ?? '';
+$navCategory = $navCategory ?? '';
+$searchValue = $searchValue ?? '';
+$liveFilter  = $liveFilter ?? false;
+$canShop     = isGuest() || isCustomer();
+
+// Where the account link goes for each role.
+$accountLink = 'login.php';
+$accountText = 'Log in';
+if (isCustomer()) {
+    $accountLink = 'customer/orders.php';
+    $accountText = 'Account';
+} elseif (isAdmin()) {
+    $accountLink = 'admin/dashboard.php';
+    $accountText = 'Staff workspace';
+} elseif (isPharmacist()) {
+    $accountLink = 'pharmacist/dashboard.php';
+    $accountText = 'Staff workspace';
+} elseif (isStorekeeper()) {
+    $accountLink = 'admin/products.php';
+    $accountText = 'Staff workspace';
+}
+
+// Marks the link for the page that is open.
+function navCurrent($isCurrent)
+{
+    return $isCurrent ? ' aria-current="page"' : '';
+}
 ?>
-    <nav class="headbar" aria-label="Main navigation">
-        <div class="pharmacy-navbar">
-            <a href="<?php echo $navBase; ?>homepage.php" class="navbar-logo" aria-label="Price Line Pharmacy home">
-                <img src="<?php echo $navBase; ?>images/PriceLine Pharmacy Logo in Blue and Green.png" alt="Price Line Pharmacy logo">
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    <header class="site-header">
+        <div class="top-strip">
+            <div class="container top-strip-inner">
+                <p><?php echo icon('truck', 16); ?> Delivery to Malaysian addresses</p>
+                <p class="top-strip-links">
+                    <a href="<?php echo $navBase; ?>membership-benefits.php"<?php echo navCurrent($currentPage === 'membership'); ?>>Membership</a>
+                    <span>Malaysia, prices in RM</span>
+                </p>
+            </div>
+        </div>
+
+        <div class="container header-main">
+            <button type="button" class="menu-button" aria-expanded="false" aria-controls="site-menu" hidden>
+                <?php echo icon('menu', 22); ?><span class="visually-hidden">Menu</span>
+            </button>
+
+            <a href="<?php echo $navBase; ?>homepage.php" class="brand" aria-label="Price Line Pharmacy home"<?php echo navCurrent($currentPage === 'home'); ?>>
+                <img src="<?php echo $navBase; ?>images/logo-mark.png" alt="" width="48" height="48">
+                <span class="brand-text">
+                    <span class="brand-name">Price <span>Line</span></span>
+                    <span class="brand-sub">Pharmacy</span>
+                </span>
             </a>
-            <a href="<?php echo $navBase; ?>homepage.php" <?php if ($currentPage === 'home') echo 'class="current-page" aria-current="page"'; ?>>Home</a>
-            <a href="<?php echo $navBase; ?>customer/products.php" <?php if ($currentPage === 'products') echo 'class="current-page" aria-current="page"'; ?>>Products</a>
-            <a href="<?php echo $navBase; ?>membership-benefits.php" <?php if ($currentPage === 'membership') echo 'class="current-page" aria-current="page"'; ?>>Membership Benefits</a>
-            <?php if (isGuest() || isCustomer()): ?>
-                <?php if ($currentPage === 'consultation'): ?>
-                    <a href="<?php echo $navBase; ?>customer/consultation.php" class="nav-button current-page" aria-current="page">E-Consult Now</a>
-                <?php else: ?>
-                    <a href="<?php echo $navBase; ?>customer/consultation.php" class="nav-button">E-Consult Now</a>
+
+            <form action="<?php echo $navBase; ?>customer/products.php" method="GET" class="header-search" role="search">
+                <label for="header-search" class="visually-hidden">Search products</label>
+                <?php echo icon('search', 18); ?>
+                <input type="search" id="header-search" name="q" placeholder="Search products or brands" value="<?php echo htmlspecialchars($searchValue); ?>"<?php if ($liveFilter) echo ' data-live-filter'; ?>>
+                <?php if ($navCategory !== ''): ?>
+                    <input type="hidden" name="category" value="<?php echo htmlspecialchars($navCategory); ?>">
                 <?php endif; ?>
-            <?php endif; ?>
-            <div class="account-links">
-                <?php if (isGuest() || isCustomer()): ?>
-                    <?php if ($currentPage === 'cart'): ?>
-                        <a href="<?php echo $navBase; ?>customer/cart.php" class="navbar-cart current-page" aria-current="page">
-                    <?php else: ?>
-                        <a href="<?php echo $navBase; ?>customer/cart.php" class="navbar-cart">
-                    <?php endif; ?>
-                        <img src="<?php echo $navBase; ?>images/cart-icon.svg" alt="" width="24" height="24">
-                        <span>Cart (<span data-cart-count><?php echo $cartCount; ?></span>)</span>
+                <button type="submit" class="btn btn-blue">Search</button>
+            </form>
+
+            <div class="header-actions">
+                <a href="<?php echo $navBase . $accountLink; ?>" class="header-action"<?php echo navCurrent($currentPage === 'orders' || $currentPage === 'login'); ?>>
+                    <?php echo icon('user', 22); ?><span class="header-action-text"><?php echo $accountText; ?></span>
+                </a>
+                <?php if ($canShop): ?>
+                    <a href="<?php echo $navBase; ?>customer/cart.php" class="header-action navbar-cart"<?php echo navCurrent($currentPage === 'cart'); ?>>
+                        <?php echo icon('cart', 22); ?>
+                        <span class="header-action-text">Cart</span>
+                        <span class="cart-count"><span data-cart-count><?php echo (int) $cartCount; ?></span><span class="visually-hidden"> items</span></span>
                     </a>
-                <?php endif; ?>
-                <?php if (!isGuest()): ?>
-                    <?php if (isCustomer()): ?>
-                        <a href="<?php echo $navBase; ?>customer/orders.php" <?php if ($currentPage === 'orders') echo 'class="current-page" aria-current="page"'; ?>>My Orders</a>
-                    <?php elseif (isAdmin()): ?>
-                        <a href="<?php echo $navBase; ?>admin/dashboard.php">Staff Panel</a>
-                    <?php elseif (isPharmacist()): ?>
-                        <a href="<?php echo $navBase; ?>pharmacist/dashboard.php">Staff Panel</a>
-                    <?php elseif (isStorekeeper()): ?>
-                        <a href="<?php echo $navBase; ?>admin/products.php">Staff Panel</a>
-                    <?php endif; ?>
-                    <form action="<?php echo $navBase; ?>logout.php" method="POST">
-                        <button type="submit">Log Out</button>
-                    </form>
-                <?php else: ?>
-                    <a href="<?php echo $navBase; ?>login.php">Log In</a>
-                    <a href="<?php echo $navBase; ?>register.php" class="register-link">Register</a>
                 <?php endif; ?>
             </div>
         </div>
-    </nav>
+
+        <nav class="category-nav" id="site-menu" aria-label="Shop">
+            <div class="container category-nav-inner">
+                <ul class="category-links">
+                    <li><a href="<?php echo $navBase; ?>customer/products.php" class="category-all"<?php echo navCurrent($currentPage === 'products' && $navCategory === ''); ?>><?php echo icon('grid', 16); ?>All products</a></li>
+                    <?php foreach (shopCategories() as $navItem): ?>
+                        <li><a href="<?php echo $navBase; ?>customer/products.php?category=<?php echo $navItem['id']; ?>"<?php echo navCurrent($currentPage === 'products' && $navCategory === $navItem['id']); ?>><?php echo htmlspecialchars($navItem['name']); ?></a></li>
+                    <?php endforeach; ?>
+                    <li class="menu-only"><a href="<?php echo $navBase; ?>membership-benefits.php"<?php echo navCurrent($currentPage === 'membership'); ?>>Membership benefits</a></li>
+                </ul>
+                <div class="category-extra">
+                    <?php if ($canShop): ?>
+                        <a href="<?php echo $navBase; ?>customer/consultation.php" class="consult-link"<?php echo navCurrent($currentPage === 'consultation'); ?>><?php echo icon('message', 18); ?>Ask a pharmacist</a>
+                    <?php endif; ?>
+                    <?php if (isGuest()): ?>
+                        <a href="<?php echo $navBase; ?>register.php" class="register-link">Create account</a>
+                    <?php else: ?>
+                        <form action="<?php echo $navBase; ?>logout.php" method="POST" class="logout-form">
+                            <button type="submit" class="btn-link"><?php echo icon('log-out', 16); ?>Log out</button>
+                        </form>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </nav>
+    </header>

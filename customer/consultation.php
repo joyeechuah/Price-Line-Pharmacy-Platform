@@ -11,6 +11,7 @@ if (!isCustomer()) {
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/cart.php';
+require_once __DIR__ . '/../includes/catalogue.php';
 
 // Preferred contact times are entered and displayed in Malaysia time.
 date_default_timezone_set('Asia/Kuala_Lumpur');
@@ -67,78 +68,115 @@ $requests = $stmt->fetchAll(PDO::FETCH_ASSOC);
 $cartCount = getCartCount($pdo);
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Consultations | Price Line Pharmacy</title>
-    <link rel="stylesheet" href="../CSS/customer.css">
+    <title>Ask a pharmacist | Price Line Pharmacy</title>
+    <link rel="stylesheet" href="../CSS/base.css">
     <link rel="stylesheet" href="../CSS/navbar.css">
     <link rel="stylesheet" href="../CSS/footer.css">
-    <link rel="stylesheet" href="../CSS/base.css">
+    <link rel="stylesheet" href="../CSS/customer.css">
     <script src="../js/site.js" defer></script>
 </head>
-<body class="customer-page" id="page-top">
+<body>
 <?php $navBase = '../'; $currentPage = 'consultation'; require __DIR__ . '/../includes/navbar.php'; ?>
-    <header class="customer-header">
-        <div class="customer-intro">
-            <img src="../images/PriceLine Pharmacy Logo in Blue and Green.png" alt="Price Line Pharmacy" class="page-logo">
-            <h1>Consultations</h1>
-            <p>Send your question and let our pharmacist know when you would prefer to be contacted.</p>
+    <main id="main-content">
+        <div class="page-head">
+            <div class="container">
+                <nav class="breadcrumb" aria-label="Breadcrumb">
+                    <ol>
+                        <li><a href="../homepage.php">Home</a></li>
+                        <li><a href="orders.php">My account</a></li>
+                        <li aria-current="page">Ask a pharmacist</li>
+                    </ol>
+                </nav>
+                <h1>Ask a pharmacist</h1>
+                <p class="lead">Send a question and tell us when you would prefer to be contacted.</p>
+            </div>
         </div>
-    </header>
 
-    <main class="customer-content">
-        <?php if ($message !== ''): ?>
-            <p class="customer-success" role="status"><?php echo htmlspecialchars($message); ?></p>
-        <?php endif; ?>
-        <?php if ($error !== ''): ?>
-            <p class="customer-error" role="alert"><?php echo htmlspecialchars($error); ?></p>
-        <?php endif; ?>
-
-        <section class="customer-form-card" aria-labelledby="request-heading">
-            <h2 id="request-heading">Request a Consultation</h2>
-            <p>The preferred time is a request, not a confirmed appointment. All times below are Malaysia time.</p>
-            <form action="consultation.php" method="POST" class="customer-request-form">
-                <label for="contact-number">Contact Number</label>
-                <input type="tel" class="customer-input" id="contact-number" name="contact_number" maxlength="30" autocomplete="tel" placeholder="e.g. 012-3456789" value="<?php echo htmlspecialchars($contactNumber); ?>" required>
-
-                <label for="preferred-datetime">Preferred Date and Time</label>
-                <input type="datetime-local" class="customer-input" id="preferred-datetime" name="preferred_datetime" min="<?php echo date('Y-m-d\TH:i', time() + 60); ?>" value="<?php echo htmlspecialchars($preferredDatetime); ?>" required>
-
-                <label for="question">Your Question</label>
-                <textarea class="customer-textarea" id="question" name="question" rows="5" maxlength="2000" placeholder="Type your question here..." required><?php echo htmlspecialchars($question); ?></textarea>
-
-                <button type="submit">Send Request</button>
-            </form>
-        </section>
-
-        <section class="customer-history" aria-labelledby="history-heading">
-            <h2 id="history-heading">My Requests</h2>
-            <p>Pending means your request is awaiting contact. Contacted means staff have marked it as contacted.</p>
-            <?php if (empty($requests)): ?>
-                <p class="customer-empty">You have not sent any consultation requests yet.</p>
-            <?php else: ?>
-                <div class="customer-history-list">
-                    <?php foreach ($requests as $request): ?>
-                        <article class="customer-record-card">
-                            <h3>Request #<?php echo (int) $request['consultation_id']; ?></h3>
-                            <p><strong>Status:</strong>
-                                <?php if ($request['status'] === 'contacted'): ?>
-                                    <span class="customer-status customer-status-contacted">Contacted</span>
-                                <?php else: ?>
-                                    <span class="customer-status">Pending</span>
-                                <?php endif; ?>
-                            </p>
-                            <p><strong>Contact Number:</strong> <?php echo htmlspecialchars($request['contact_number']); ?></p>
-                            <p><strong>Preferred Date and Time:</strong> <?php echo htmlspecialchars($request['preferred_datetime']); ?> (Malaysia time)</p>
-                            <p><strong>Question:</strong><br><?php echo nl2br(htmlspecialchars($request['question'])); ?></p>
-                            <p><strong>Submitted:</strong> <?php echo htmlspecialchars($request['created_at']); ?></p>
-                        </article>
-                    <?php endforeach; ?>
-                </div>
+        <div class="container page-body">
+            <?php if ($message !== ''): ?>
+                <p class="customer-success" role="status"><?php echo htmlspecialchars($message); ?></p>
             <?php endif; ?>
-        </section>
+            <?php if ($error !== ''): ?>
+                <p class="customer-error" role="alert"><?php echo htmlspecialchars($error); ?></p>
+            <?php endif; ?>
+
+            <div class="consult-layout">
+                <section class="panel" aria-labelledby="request-heading">
+                    <div class="panel-title">
+                        <span class="icon-tile"><?php echo icon('message', 20); ?></span>
+                        <div>
+                            <h2 id="request-heading">Request a consultation</h2>
+                            <p class="hint">All fields are required. Times are Malaysia time.</p>
+                        </div>
+                    </div>
+                    <form action="consultation.php" method="POST">
+                        <div class="field">
+                            <label for="contact-number">Contact number</label>
+                            <p class="hint" id="contact-hint">For example, 012-345 6789.</p>
+                            <input type="tel" id="contact-number" name="contact_number" maxlength="30" autocomplete="tel" aria-describedby="contact-hint" value="<?php echo htmlspecialchars($contactNumber); ?>" required>
+                        </div>
+                        <div class="field">
+                            <label for="preferred-datetime">Preferred date and time</label>
+                            <p class="hint" id="datetime-hint">This is a request, not a confirmed appointment.</p>
+                            <input type="datetime-local" id="preferred-datetime" name="preferred_datetime" min="<?php echo date('Y-m-d\TH:i', time() + 60); ?>" aria-describedby="datetime-hint" value="<?php echo htmlspecialchars($preferredDatetime); ?>" required>
+                        </div>
+                        <div class="field">
+                            <label for="question">Your question</label>
+                            <p class="hint" id="question-hint">Up to 2000 characters.</p>
+                            <textarea id="question" name="question" rows="6" maxlength="2000" aria-describedby="question-hint" required><?php echo htmlspecialchars($question); ?></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-blue">Send request</button>
+                    </form>
+                </section>
+
+                <aside class="panel panel-muted consult-info" aria-labelledby="before-heading">
+                    <h2 id="before-heading" class="panel-heading">Before you send a request</h2>
+                    <ul class="check-list">
+                        <li><?php echo icon('check', 18); ?>A pharmacist will contact you using the number you give.</li>
+                        <li><?php echo icon('check', 18); ?>Your preferred time is a request and may change.</li>
+                        <li><?php echo icon('check', 18); ?>You can follow the status of each request below.</li>
+                    </ul>
+                    <p class="alert alert-warning consult-urgent"><?php echo icon('alert', 18); ?><span>This service is not for emergencies. If you need urgent medical help, call 999 or go to the nearest hospital.</span></p>
+                </aside>
+            </div>
+
+            <section class="consult-history" aria-labelledby="history-heading">
+                <div class="section-head">
+                    <div>
+                        <h2 id="history-heading">My requests</h2>
+                        <p class="muted">Pending means your request is waiting for contact. Contacted means a pharmacist has been in touch.</p>
+                    </div>
+                </div>
+                <?php if (empty($requests)): ?>
+                    <div class="empty-state">
+                        <span class="icon-tile"><?php echo icon('message', 26); ?></span>
+                        <h3>No requests yet</h3>
+                        <p>Requests you send appear here with their status.</p>
+                    </div>
+                <?php else: ?>
+                    <ul class="request-list">
+                        <?php foreach ($requests as $request): ?>
+                            <li class="request-card">
+                                <div class="request-card-head">
+                                    <h3>Request #<?php echo (int) $request['consultation_id']; ?></h3>
+                                    <?php echo statusBadge($request['status']); ?>
+                                </div>
+                                <p class="request-question"><?php echo nl2br(htmlspecialchars($request['question'])); ?></p>
+                                <dl class="detail-grid">
+                                    <div><dt>Preferred time</dt><dd><?php echo formatDate($request['preferred_datetime'], true); ?> (Malaysia time)</dd></div>
+                                    <div><dt>Contact number</dt><dd><?php echo htmlspecialchars($request['contact_number']); ?></dd></div>
+                                    <div><dt>Sent</dt><dd><?php echo formatDate($request['created_at'], true); ?></dd></div>
+                                </dl>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php endif; ?>
+            </section>
+        </div>
     </main>
 
 <?php $footerBase = '../'; require __DIR__ . '/../includes/footer.php'; ?>
