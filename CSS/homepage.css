@@ -5,6 +5,75 @@
     margin-top: var(--space-3);
 }
 
+.hero-split {
+    display: grid;
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+    gap: var(--space-3);
+    /* Same shape as the banners on wide screens, so the carousel does not jump.
+       It grows taller when the text needs more room. */
+    aspect-ratio: 2172 / 724;
+    padding: var(--space-1);
+    border: 1px solid var(--c-rule);
+    border-radius: var(--radius);
+    background: linear-gradient(120deg, var(--c-white) 30%, var(--c-blue-soft));
+}
+
+.hero-copy {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    padding: var(--space-3) var(--space-2) var(--space-3) var(--space-4);
+}
+
+.hero-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: var(--space-3);
+}
+
+.hero-brand .brand-text {
+    display: grid;
+    line-height: 1;
+}
+
+.hero-title {
+    max-width: 13ch;
+    margin: 0 0 var(--space-2);
+    color: var(--c-blue-dark);
+    font-size: var(--fs-display);
+    font-weight: 760;
+    letter-spacing: -0.045em;
+    line-height: 1.04;
+}
+
+.hero-title span {
+    display: block;
+    color: var(--c-green);
+}
+
+.hero-text {
+    max-width: 40ch;
+    margin-bottom: var(--space-3);
+    color: var(--c-muted);
+    font-size: 1.0625rem;
+}
+
+.hero-media {
+    overflow: hidden;
+    border-radius: 6px;
+    background: var(--c-surface);
+}
+
+.hero-media img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 30%;
+}
+
 .hero-banner {
     display: block;
     overflow: hidden;
@@ -220,6 +289,29 @@
 @media (max-width: 1100px) {
     .category-grid {
         grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 860px) {
+    .hero-split {
+        grid-template-columns: 1fr;
+        gap: 0;
+        aspect-ratio: auto;
+    }
+
+    /* Photo on top and the text below it, as in the Figma phone layout. */
+    .hero-media {
+        order: -1;
+        aspect-ratio: 3 / 2;
+        max-height: 320px;
+    }
+
+    .hero-copy {
+        padding: var(--space-3) var(--space-2);
+    }
+
+    .hero-brand {
+        margin-bottom: var(--space-2);
     }
 }
 

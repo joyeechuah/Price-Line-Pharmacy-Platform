@@ -15,7 +15,7 @@ The Figma output was used as a visual reference only. The existing PHP, PDO, MyS
 - `js/site.js` rewritten: phone menu, steppers, password toggle, add to cart without reloading, live filter, filter auto-apply, confirm dialog and carousel. Everything still works without JavaScript.
 
 ### Phase 2: storefront
-- Homepage: three-slide hero carousel showing the existing banners in full (the other two load after the page has finished loading), a trust row, category cards with live product counts, "Everyday essentials" (the first in-stock product from each of four categories), and the pharmacist band.
+- Homepage: three-slide hero carousel. Slide 1 is the Figma slide (headline, description and "Shop now" beside the pharmacist photo from the Figma file, `images/pharmacy-care.webp`); slides 2 and 3 are the "Quality healthcare" and "Hot items" banners shown in full (they load after the page has finished loading), a trust row, category cards with live product counts, "Everyday essentials" (the first in-stock product from each of four categories), and the pharmacist band.
 - Catalogue (`customer/products.php`): breadcrumb, filters for category (with counts), price range and in stock only, a result count, sort (featured, price both ways, name), category banner, empty state. Filters and sort are read from fixed lists and the query uses bound values.
 - Product details (`customer/product.php`, new): image, category, name, description, price, stock, quantity and Add to cart, a link to ask a pharmacist, and more products from the same category. Archived or missing products return a 404 page.
 - Shared product card (`renderProductCard()` in `includes/catalogue.php`) with stock state and a "Sold out" state.
@@ -39,7 +39,7 @@ The Figma output was used as a visual reference only. The existing PHP, PDO, MyS
 
 | Figma | Implemented | Reason |
 | --- | --- | --- |
-| Hero photograph with HTML headline beside it | The existing shop banners, shown whole and full width, each one a link. The page heading is kept for screen readers, and each banner's alt text repeats the words printed on it. | No new photography was supplied, and the banners already carry their own headline and "Shop Now" button, so showing them whole avoids repeating that text. Changed at the owner's request after review. |
+| Three hero slides in the Figma split style | Slide 1 follows Figma, using its pharmacist photo. Slides 2 and 3 are the existing "Quality healthcare" and "Hot items" banners, shown whole and full width, each one a link whose alt text repeats the words printed on it. The vitamins banner is no longer in the hero (it is still the catalogue's vitamins banner). | Figma only supplied one hero photo. The banners already carry their own headline and "Shop Now" button, so showing them whole avoids repeating that text. Slide order and content chosen by the owner after review. |
 | Brand name above each product name | Category name | The database has no brand column. Adding one would change the schema. |
 | "Personal information" item in the account menu | Not added | There is no profile editing feature. Adding a non-working link would mislead customers. |
 | Pack size choices on product details | Not added | Products have no size variants in the database. |

@@ -25,10 +25,11 @@ foreach ($products as $product) {
     }
 }
 
-// Hero slides are the existing shop banners, shown whole. Each banner has its own
-// headline and "Shop Now" button printed on it, so the whole banner is one link and
-// its alt text repeats the printed words for screen readers.
-$slides = [
+// Hero slides. The first follows the Figma design: text on the left and a photo on
+// the right. The other two are the existing shop banners, shown whole. They have
+// their own headline and "Shop Now" button printed on them, so each banner is one
+// link and its alt text repeats the printed words for screen readers.
+$banners = [
     [
         'image' => 'images/Price Line Pharmacy Hero Banner.png',
         'link'  => 'customer/products.php',
@@ -39,12 +40,8 @@ $slides = [
         'link'  => 'customer/products.php',
         'alt'   => 'Hot items. Shop everyday wellness essentials at great prices: vitamins, skincare, mum and baby, medical supplies and healthy food. Shop now.',
     ],
-    [
-        'image' => 'images/customer-vitamins-banner.png',
-        'link'  => 'customer/products.php?category=vitamins',
-        'alt'   => 'Vitamins and supplements. Support a healthier, stronger you every day. Shop now.',
-    ],
 ];
+$slideCount = count($banners) + 1;
 ?>
 <!DOCTYPE html>
 <html lang="en-GB">
@@ -67,22 +64,38 @@ $slides = [
     <main id="main-content">
         <div class="container">
             <section class="hero" aria-roledescription="carousel" aria-label="Shop highlights" data-carousel>
-                <h1 class="visually-hidden">Price Line Pharmacy: health essentials delivered in Malaysia</h1>
                 <div class="hero-slides">
-                    <?php foreach ($slides as $i => $slide): ?>
-                        <div class="hero-slide" role="group" aria-roledescription="slide" aria-label="<?php echo ($i + 1) . ' of ' . count($slides); ?>"<?php if ($i > 0) echo ' hidden'; ?>>
-                            <a href="<?php echo htmlspecialchars($slide['link']); ?>" class="hero-banner">
-                                <img src="<?php echo htmlspecialchars($slide['image']); ?>" alt="<?php echo htmlspecialchars($slide['alt']); ?>" width="2172" height="724"<?php if ($i > 0) echo ' loading="lazy"'; ?>>
+                    <div class="hero-slide hero-split" role="group" aria-roledescription="slide" aria-label="1 of <?php echo $slideCount; ?>">
+                        <div class="hero-copy">
+                            <p class="hero-brand" aria-hidden="true">
+                                <img src="images/logo-mark.png" alt="" width="40" height="40">
+                                <span class="brand-text">
+                                    <span class="brand-name">Price <span>Line</span></span>
+                                    <span class="brand-sub">Pharmacy</span>
+                                </span>
+                            </p>
+                            <h1 class="hero-title">Everyday care, <span>closer to home.</span></h1>
+                            <p class="hero-text">Shop vitamins, personal care and family essentials from a Malaysian pharmacy.</p>
+                            <a href="customer/products.php" class="btn">Shop now<?php echo icon('arrow-right', 18); ?></a>
+                        </div>
+                        <div class="hero-media">
+                            <img src="images/pharmacy-care.webp" alt="A pharmacist smiling at a pharmacy counter" width="1536" height="1024">
+                        </div>
+                    </div>
+                    <?php foreach ($banners as $i => $banner): ?>
+                        <div class="hero-slide" role="group" aria-roledescription="slide" aria-label="<?php echo ($i + 2) . ' of ' . $slideCount; ?>" hidden>
+                            <a href="<?php echo htmlspecialchars($banner['link']); ?>" class="hero-banner">
+                                <img src="<?php echo htmlspecialchars($banner['image']); ?>" alt="<?php echo htmlspecialchars($banner['alt']); ?>" width="2172" height="724" loading="lazy">
                             </a>
                         </div>
                     <?php endforeach; ?>
                 </div>
                 <div class="hero-controls" data-carousel-controls hidden>
-                    <p class="hero-count"><span data-carousel-current>01</span> / <?php echo str_pad(count($slides), 2, '0', STR_PAD_LEFT); ?></p>
+                    <p class="hero-count"><span data-carousel-current>01</span> / <?php echo str_pad($slideCount, 2, '0', STR_PAD_LEFT); ?></p>
                     <div class="hero-dots">
-                        <?php foreach ($slides as $i => $slide): ?>
-                            <button type="button" class="hero-dot" aria-label="Show slide <?php echo $i + 1; ?>"></button>
-                        <?php endforeach; ?>
+                        <?php for ($i = 1; $i <= $slideCount; $i++): ?>
+                            <button type="button" class="hero-dot" aria-label="Show slide <?php echo $i; ?>"></button>
+                        <?php endfor; ?>
                     </div>
                     <div class="hero-arrows">
                         <button type="button" class="hero-arrow" data-carousel-prev aria-label="Previous slide"><?php echo icon('chevron-left'); ?></button>
