@@ -2,179 +2,195 @@
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/includes/cart.php';
+require_once __DIR__ . '/includes/catalogue.php';
 
 $cartCount = getCartCount($pdo);
+$canBuy = isGuest() || isCustomer();
 
-// Homepage cards always use the same names and prices as the shop.
-$stmt = $pdo->query('SELECT name, category, price, image_url FROM products WHERE is_active = 1 ORDER BY product_id');
-$featured = $stmt->fetchAll(PDO::FETCH_ASSOC);
+// Homepage cards always use the same names, prices and stock as the shop.
+$stmt = $pdo->query('SELECT product_id, name, category, price, stock, image_url FROM products WHERE is_active = 1 ORDER BY product_id');
+$products = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-// The five homepage sections. 'id' matches the category filter on the products page.
-$homeSections = [
+// Count the products in each category, and pick "Everyday essentials":
+// the first product in stock from each category, up to four cards.
+$categoryCounts = [];
+$essentials = [];
+$picked = [];
+foreach ($products as $product) {
+    $categoryCounts[$product['category']] = ($categoryCounts[$product['category']] ?? 0) + 1;
+
+    if (count($essentials) < 4 && $product['stock'] > 0 && !isset($picked[$product['category']])) {
+        $picked[$product['category']] = true;
+        $essentials[] = $product;
+    }
+}
+
+// Hero slides reuse the existing shop banners.
+$slides = [
     [
-        'id'       => 'vitamins',
-        'category' => 'Vitamins and Supplements',
-        'title'    => 'Vitamins & Supplements',
-        'text'     => "Tailored nutrition for every body. Browse our pharmacist-approved supplements to support your family's health at every stage of life.",
-        'image'    => 'images/vitamins&supplements.png',
+        'image'  => 'images/Price Line Pharmacy Hero Banner.png',
+        'title'  => 'Everyday care,',
+        'accent' => 'closer to home.',
+        'text'   => 'Shop vitamins, personal care and family essentials from a Malaysian pharmacy.',
+        'link'   => 'customer/products.php',
+        'button' => 'Shop now',
     ],
     [
-        'id'       => 'skincare',
-        'category' => 'Skincare',
-        'title'    => 'Skincare Essentials',
-        'text'     => 'Discover everyday skincare essentials designed to cleanse, hydrate, protect, and keep your skin feeling healthy and refreshed.',
-        'image'    => 'images/customer-skincare-banner.png',
+        'image'  => 'images/HOT ITEMS Pharmacy banner 2.png',
+        'title'  => 'Popular picks',
+        'accent' => 'for every day.',
+        'text'   => 'Browse skincare, mum and baby care, medical supplies and healthy food in one place.',
+        'link'   => 'customer/products.php',
+        'button' => 'Browse all products',
     ],
     [
-        'id'       => 'mom-baby',
-        'category' => 'Mom and Baby',
-        'title'    => 'Mom & Baby',
-        'text'     => 'Gentle care for little ones and their parents, from baby lotion and diapers to growing-up milk.',
-        'image'    => 'images/customer-mom-baby-banner.png',
-    ],
-    [
-        'id'       => 'medical',
-        'category' => 'Medical Supplies',
-        'title'    => 'Medical Supplies',
-        'text'     => 'Find reliable medical supplies for everyday health needs, from first-aid essentials to home healthcare products, conveniently available in one place.',
-        'image'    => 'images/medical supplies.png',
-    ],
-    [
-        'id'       => 'healthy-food',
-        'category' => 'Healthy Food and Beverages',
-        'title'    => 'Healthy Food & Beverages',
-        'text'     => 'Nutritious food and drinks for a balanced diet, from oats and plant-based milk to multigrain drinks.',
-        'image'    => 'images/customer-healthy-food-banner.png',
+        'image'  => 'images/customer-vitamins-banner.png',
+        'title'  => 'Vitamins for',
+        'accent' => 'the whole family.',
+        'text'   => 'Compare everyday vitamins and supplements, then ask a pharmacist if you are not sure what suits you.',
+        'link'   => 'customer/products.php?category=vitamins',
+        'button' => 'Shop vitamins',
     ],
 ];
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Price Line Pharmacy: Your Health, Delivered Fast and Safe</title>
-    <link
-    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
-    rel="stylesheet"
-    integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB"
-    crossorigin="anonymous"
->
-
-    <link rel="stylesheet" href="CSS/homepage.css">
+    <title>Price Line Pharmacy | Health essentials delivered in Malaysia</title>
+    <meta name="description" content="Shop vitamins, skincare, mum and baby care, medical supplies and healthy food from Price Line Pharmacy, and request a pharmacist consultation.">
+    <link rel="stylesheet" href="CSS/base.css">
     <link rel="stylesheet" href="CSS/navbar.css">
     <link rel="stylesheet" href="CSS/footer.css">
-    <link rel="stylesheet" href="CSS/base.css">
+    <link rel="stylesheet" href="CSS/customer.css">
+    <link rel="stylesheet" href="CSS/homepage.css">
+    <link rel="preload" as="image" href="images/Price Line Pharmacy Hero Banner.png">
     <script src="js/site.js" defer></script>
 </head>
-<body id="page-top">
+<body>
 <?php $currentPage = 'home'; require __DIR__ . '/includes/navbar.php'; ?>
-    <header class="header">
-    <div id="pharmacyCarousel"
-     class="carousel slide right-header"
-     role="region"
-     aria-roledescription="carousel"
-     aria-label="Pharmacy highlights">
 
-    <div class="carousel-inner">
+    <main id="main-content">
+        <div class="container">
+            <section class="hero" aria-roledescription="carousel" aria-label="Shop highlights" data-carousel>
+                <div class="hero-slides">
+                    <?php foreach ($slides as $i => $slide): ?>
+                        <div class="hero-slide" role="group" aria-roledescription="slide" aria-label="<?php echo ($i + 1) . ' of ' . count($slides); ?>"<?php if ($i > 0) echo ' hidden'; ?>>
+                            <div class="hero-copy">
+                                <p class="hero-brand" aria-hidden="true">
+                                    <img src="images/logo-mark.png" alt="" width="40" height="40">
+                                    <span class="brand-text">
+                                        <span class="brand-name">Price <span>Line</span></span>
+                                        <span class="brand-sub">Pharmacy</span>
+                                    </span>
+                                </p>
+                                <?php if ($i === 0): ?>
+                                    <h1 class="hero-title"><?php echo htmlspecialchars($slide['title']); ?> <span><?php echo htmlspecialchars($slide['accent']); ?></span></h1>
+                                <?php else: ?>
+                                    <p class="hero-title"><?php echo htmlspecialchars($slide['title']); ?> <span><?php echo htmlspecialchars($slide['accent']); ?></span></p>
+                                <?php endif; ?>
+                                <p class="hero-text"><?php echo htmlspecialchars($slide['text']); ?></p>
+                                <a href="<?php echo htmlspecialchars($slide['link']); ?>" class="btn"><?php echo htmlspecialchars($slide['button']); ?><?php echo icon('arrow-right', 18); ?></a>
+                            </div>
+                            <div class="hero-media">
+                                <img src="<?php echo htmlspecialchars($slide['image']); ?>" alt="" width="2172" height="724"<?php if ($i > 0) echo ' loading="lazy"'; ?>>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+                <div class="hero-controls" data-carousel-controls hidden>
+                    <p class="hero-count"><span data-carousel-current>01</span> / <?php echo str_pad(count($slides), 2, '0', STR_PAD_LEFT); ?></p>
+                    <div class="hero-dots">
+                        <?php foreach ($slides as $i => $slide): ?>
+                            <button type="button" class="hero-dot" aria-label="Show slide <?php echo $i + 1; ?>"></button>
+                        <?php endforeach; ?>
+                    </div>
+                    <div class="hero-arrows">
+                        <button type="button" class="hero-arrow" data-carousel-prev aria-label="Previous slide"><?php echo icon('chevron-left'); ?></button>
+                        <button type="button" class="hero-arrow" data-carousel-next aria-label="Next slide"><?php echo icon('chevron-right'); ?></button>
+                    </div>
+                </div>
+            </section>
 
-        <!-- First banner -->
-        <div class="carousel-item active">
-            <img src="images/Price Line Pharmacy Hero Banner.png" alt="Price Line Pharmacy — quality healthcare within your reach">
+            <ul class="trust-row" aria-label="Why shop with us">
+                <li>
+                    <?php echo icon('shield', 22); ?>
+                    <span><strong>Review before ordering</strong> <span class="trust-desc">Check your items and total before you place an order.</span></span>
+                </li>
+                <li>
+                    <?php echo icon('truck', 22); ?>
+                    <span><strong>Delivery in Malaysia</strong> <span class="trust-desc">Shop for essentials from home.</span></span>
+                </li>
+                <li>
+                    <?php echo icon('message', 22); ?>
+                    <span><strong>Pharmacist support</strong> <span class="trust-desc">Request a consultation online.</span></span>
+                </li>
+            </ul>
         </div>
 
-        <!-- Second banner -->
-        <div class="carousel-item">
-            <img src="images/HOT ITEMS Pharmacy banner 2.png" alt="Explore our vitamins and supplements">
-        </div>
+        <section class="home-section" aria-labelledby="categories-heading">
+            <div class="container">
+                <div class="section-head">
+                    <div>
+                        <p class="eyebrow">Find what you need</p>
+                        <h2 id="categories-heading">Shop by category</h2>
+                    </div>
+                    <a href="customer/products.php" class="section-link">View all products<?php echo icon('arrow-right', 18); ?></a>
+                </div>
+                <ul class="category-grid">
+                    <?php foreach (shopCategories() as $category): ?>
+                        <?php $count = $categoryCounts[$category['db']] ?? 0; ?>
+                        <li>
+                            <a href="customer/products.php?category=<?php echo $category['id']; ?>" class="category-card">
+                                <span class="category-icon"><?php echo icon($category['icon'], 26); ?></span>
+                                <span class="category-name"><?php echo htmlspecialchars($category['name']); ?></span>
+                                <span class="category-count"><?php echo $count === 1 ? '1 product' : $count . ' products'; ?></span>
+                            </a>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            </div>
+        </section>
 
-    </div>
+        <section class="home-section home-shelf" aria-labelledby="essentials-heading" id="essentials">
+            <div class="container">
+                <div class="section-head">
+                    <div>
+                        <p class="eyebrow">From the pharmacy shelf</p>
+                        <h2 id="essentials-heading">Everyday essentials</h2>
+                    </div>
+                    <a href="customer/products.php" class="section-link">Shop all essentials<?php echo icon('arrow-right', 18); ?></a>
+                </div>
+                <?php if (empty($essentials)): ?>
+                    <div class="empty-state">
+                        <h3>No products in stock right now</h3>
+                        <p>Please check back soon, or ask a pharmacist for help.</p>
+                    </div>
+                <?php else: ?>
+                    <div class="product-grid">
+                        <?php foreach ($essentials as $product): ?>
+                            <?php renderProductCard($product, '', $canBuy); ?>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+            </div>
+        </section>
 
-    <button class="carousel-control-prev"
-            type="button"
-            data-bs-target="#pharmacyCarousel"
-            data-bs-slide="prev">
-
-        <span class="carousel-control-prev-icon"
-              aria-hidden="true"></span>
-
-        <span class="visually-hidden">Previous banner</span>
-    </button>
-
-    <button class="carousel-control-next"
-            type="button"
-            data-bs-target="#pharmacyCarousel"
-            data-bs-slide="next">
-
-        <span class="carousel-control-next-icon"
-              aria-hidden="true"></span>
-
-        <span class="visually-hidden">Next banner</span>
-    </button>
-    </div>
-    <div class="hero-content">
-    <h1>
-    Browse health essentials, place an order online,
-    and request a pharmacist consultation.
-    </h1>
-    <form action="customer/products.php" method="GET" role="search" class="search-form">
-    <label for="site-search">Search Products</label>
-    <div class="search-bar">
-        <input
-            type="search"
-            id="site-search"
-            name="q"
-            placeholder="Search vitamins, skincare and more..."
-        >
-        <button type="submit">Search</button>
-        </div>
-    </form>
-    </div>
-    </header>
-    <?php foreach ($homeSections as $section): ?>
-    <section class="home-section">
-        <h2><?php echo htmlspecialchars($section['title']); ?></h2>
-        <p><?php echo htmlspecialchars($section['text']); ?></p>
-        <img src="<?php echo htmlspecialchars($section['image']); ?>" alt="<?php echo htmlspecialchars($section['title']); ?>">
-        <h3 class="hot-items-heading">Popular picks</h3>
-
-    <div class="hot-items">
-        <!-- Show the first three products in this category. -->
-        <?php $shown = 0; ?>
-        <?php foreach ($featured as $product): ?>
-            <?php if ($product['category'] === $section['category'] && $shown < 3): ?>
-                <article class="product-card">
-                    <img src="<?php echo htmlspecialchars($product['image_url']); ?>" alt="<?php echo htmlspecialchars($product['name']); ?>">
-                    <h4><?php echo htmlspecialchars($product['name']); ?></h4>
-                    <p class="product-price">RM <?php echo number_format((float) $product['price'], 2); ?></p>
-                    <a href="customer/products.php?category=<?php echo urlencode($section['id']); ?>&amp;q=<?php echo urlencode($product['name']); ?>" class="product-link">Browse Products</a>
-                </article>
-                <?php $shown++; ?>
-            <?php endif; ?>
-        <?php endforeach; ?>
-        <?php if ($shown === 0): ?>
-            <p>No products available in this category yet.</p>
+        <?php if ($canBuy): ?>
+        <section class="container" aria-labelledby="consult-heading">
+            <div class="cta-band">
+                <div>
+                    <p class="eyebrow">Pharmacist consultations</p>
+                    <h2 id="consult-heading">Not sure what to choose?</h2>
+                    <p>Send a question and request a follow-up from a pharmacist.</p>
+                </div>
+                <a href="customer/consultation.php" class="btn btn-secondary"><?php echo icon('message', 18); ?>Ask a pharmacist</a>
+            </div>
+        </section>
         <?php endif; ?>
-    </div>
-    </section>
-    <?php endforeach; ?>
+    </main>
 
 <?php require __DIR__ . '/includes/footer.php'; ?>
-
-    <script
-    src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
-    integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
-    crossorigin="anonymous">
-</script>
-
-<script>
-    const pharmacyCarousel = new bootstrap.Carousel(
-        document.getElementById('pharmacyCarousel'),
-        {
-            interval: false,
-            ride: false
-        }
-    );
-</script>
 </body>
 </html>
