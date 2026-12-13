@@ -2,6 +2,7 @@
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/includes/cart.php';
+require_once __DIR__ . '/includes/icons.php';
 
 $user = $_SESSION['user'] ?? null;
 $isCustomer = isCustomer();
@@ -18,111 +19,95 @@ if (isAdmin()) {
 }
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Membership Benefits | Price Line Pharmacy</title>
-
-    <link rel="stylesheet" href="CSS/membership-benefits.css">
+    <title>Membership benefits | Price Line Pharmacy</title>
+    <link rel="stylesheet" href="CSS/base.css">
     <link rel="stylesheet" href="CSS/navbar.css">
     <link rel="stylesheet" href="CSS/footer.css">
-    <link rel="stylesheet" href="CSS/base.css">
+    <link rel="stylesheet" href="CSS/membership-benefits.css">
     <script src="js/site.js" defer></script>
 </head>
-
-<body class="membership-page" id="page-top">
-
+<body>
 <?php $currentPage = 'membership'; require __DIR__ . '/includes/navbar.php'; ?>
-
-    <main>
-        <section class="membership-intro">
-            <img src="images/PriceLine Pharmacy Logo in Blue and Green.png" alt="Price Line Pharmacy" class="page-logo">
-
-            <h1>Membership Benefits</h1>
-
-            <?php if (!$user): ?>
-                <p>Create a customer account to shop for health essentials, view your orders, and request a pharmacist consultation.</p>
-                <a href="register.php" class="membership-button">Create an Account</a>
-                <p class="membership-login">Already have an account? <a href="login.php">Log In</a></p>
-            <?php elseif ($isCustomer): ?>
-                <p>Welcome, <?php echo htmlspecialchars($user['name']); ?>! Use your account to shop, view your orders, and request a pharmacist consultation.</p>
-                <a href="customer/products.php" class="membership-button">Browse Products</a>
-            <?php else: ?>
-                <p>Explore the benefits available to customer accounts.</p>
-                <a href="<?php echo htmlspecialchars($staffPage); ?>" class="membership-button">Back to Staff Panel</a>
-            <?php endif; ?>
-        </section>
-
-        <hr>
-
-        <section class="membership-benefits"
-                aria-labelledby="benefits-heading">
-            
-
-            <h2 id="benefits-heading">Your Member Benefits</h2>
-
-            <div class="benefits-grid">
-                <article class="benefit-card">
-                    <span class="benefit-number" aria-hidden="true">01</span>
-
-                    <h3>Shop Online</h3>
-
-                    <p>
-                        Add products to your cart, adjust quantities,
-                        and place an order with your delivery details.
-                    </p>
-                </article>
-
-                <article class="benefit-card">
-                    <span class="benefit-number" aria-hidden="true">02</span>
-
-                    <h3>View Your Orders</h3>
-
-                    <p>
-                        Find your previous orders and review the
-                        products you purchased in one place.
-                    </p>
-                </article>
-
-                <article class="benefit-card">
-                    <span class="benefit-number" aria-hidden="true">03</span>
-
-                    <h3>Request a Consultation</h3>
-
-                    <p>
-                        Send your question and preferred contact time
-                        for a pharmacist to follow up.
-                    </p>
-                </article>
+    <main id="main-content">
+        <div class="page-head">
+            <div class="container">
+                <nav class="breadcrumb" aria-label="Breadcrumb">
+                    <ol>
+                        <li><a href="homepage.php">Home</a></li>
+                        <li aria-current="page">Membership benefits</li>
+                    </ol>
+                </nav>
+                <h1>Membership benefits</h1>
+                <p class="lead">A free customer account lets you check out, follow your orders and ask a pharmacist.</p>
             </div>
-        </section>
+        </div>
 
-        <section class="membership-steps"
-                 aria-labelledby="join-heading">
+        <div class="container page-body">
+            <section class="membership-panel" aria-labelledby="account-heading">
+                <div>
+                    <?php if (!$user): ?>
+                        <h2 id="account-heading">Create your free account</h2>
+                        <p>You can browse and fill your cart as a guest. Create an account when you are ready to check out.</p>
+                    <?php elseif ($isCustomer): ?>
+                        <h2 id="account-heading">Welcome, <?php echo htmlspecialchars($user['name']); ?></h2>
+                        <p>Your account is ready. Shop, view your orders or send a question to a pharmacist.</p>
+                    <?php else: ?>
+                        <h2 id="account-heading">Customer account benefits</h2>
+                        <p>These benefits are for customer accounts. Staff accounts use the staff workspace.</p>
+                    <?php endif; ?>
+                </div>
+                <div class="membership-actions">
+                    <?php if (!$user): ?>
+                        <a href="register.php" class="btn btn-blue">Create an account</a>
+                        <a href="login.php" class="btn btn-secondary">Log in</a>
+                    <?php elseif ($isCustomer): ?>
+                        <a href="customer/products.php" class="btn btn-blue">Browse products</a>
+                        <a href="customer/orders.php" class="btn btn-secondary">My orders</a>
+                    <?php else: ?>
+                        <a href="<?php echo htmlspecialchars($staffPage); ?>" class="btn btn-blue">Back to staff workspace</a>
+                    <?php endif; ?>
+                </div>
+            </section>
+
+            <section class="membership-benefits" aria-labelledby="benefits-heading">
+                <h2 id="benefits-heading">What your account includes</h2>
+                <ul class="benefits-grid">
+                    <li class="benefit-card">
+                        <span class="icon-tile"><?php echo icon('cart', 22); ?></span>
+                        <h3>Shop online</h3>
+                        <p>Add products to your cart, change quantities and place an order with your delivery details.</p>
+                    </li>
+                    <li class="benefit-card">
+                        <span class="icon-tile"><?php echo icon('package', 22); ?></span>
+                        <h3>Follow your orders</h3>
+                        <p>See every order you have placed, the items in it and its current status.</p>
+                    </li>
+                    <li class="benefit-card">
+                        <span class="icon-tile"><?php echo icon('message', 22); ?></span>
+                        <h3>Ask a pharmacist</h3>
+                        <p>Send a question with your preferred contact time, and follow its status in your account.</p>
+                    </li>
+                </ul>
+                <p class="membership-note"><?php echo icon('info', 18); ?>This platform does not track or redeem reward points.</p>
+            </section>
 
             <?php if (!$user): ?>
-            <h2 id="join-heading">How to Get Started</h2>
-
-            <ol>
-                <li>Create your customer account.</li>
-                <li>Log in using your email and password.</li>
-                <li>Browse products or submit a consultation request.</li>
-            </ol>
-
-            <a href="register.php" class="membership-button">
-                Register Now
-            </a>
-            <?php else: ?>
-                <h2 id="join-heading">Explore Your Next Step</h2>
-                <p>Browse the catalogue and discover our customer services.</p>
-                <a href="customer/products.php" class="membership-button">Explore Products</a>
+                <section class="membership-steps" aria-labelledby="join-heading">
+                    <h2 id="join-heading">How to get started</h2>
+                    <ol class="steps-list">
+                        <li><strong>Create your account</strong> with your name, email address and a password.</li>
+                        <li><strong>Log in</strong> with your email address and password.</li>
+                        <li><strong>Shop or ask a pharmacist</strong>. Items in your guest cart are kept when you log in.</li>
+                    </ol>
+                </section>
             <?php endif; ?>
-        </section>
+        </div>
     </main>
 
 <?php require __DIR__ . '/includes/footer.php'; ?>
-
 </body>
 </html>

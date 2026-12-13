@@ -3,6 +3,7 @@
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/cart.php';
+require_once __DIR__ . '/../includes/catalogue.php';
 
 // Staff accounts do not have a cart.
 if (!isGuest() && !isCustomer()) {
@@ -102,94 +103,111 @@ foreach ($items as $item) {
 }
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Cart | Price Line Pharmacy</title>
-    <link rel="stylesheet" href="../CSS/customer.css">
+    <title>Shopping cart | Price Line Pharmacy</title>
+    <link rel="stylesheet" href="../CSS/base.css">
     <link rel="stylesheet" href="../CSS/navbar.css">
     <link rel="stylesheet" href="../CSS/footer.css">
-    <link rel="stylesheet" href="../CSS/base.css">
+    <link rel="stylesheet" href="../CSS/customer.css">
     <script src="../js/site.js" defer></script>
 </head>
-<body class="customer-page" id="page-top">
+<body>
 <?php $navBase = '../'; $currentPage = 'cart'; require __DIR__ . '/../includes/navbar.php'; ?>
-    <header class="customer-header">
-        <div class="customer-intro">
-            <img src="../images/PriceLine Pharmacy Logo in Blue and Green.png" alt="Price Line Pharmacy" class="page-logo">
-            <h1>My Shopping Cart</h1>
-            <p>Review your products and update the quantities below.</p>
-            <?php if (!$user): ?>
-                <p>You can shop as a guest. Log in or create an account when you are ready to check out.</p>
+    <main id="main-content">
+        <div class="page-head">
+            <div class="container">
+                <nav class="breadcrumb" aria-label="Breadcrumb">
+                    <ol>
+                        <li><a href="../homepage.php">Home</a></li>
+                        <li aria-current="page">Shopping cart</li>
+                    </ol>
+                </nav>
+                <h1>Shopping cart</h1>
+                <p class="lead">Review your items before you check out.</p>
+            </div>
+        </div>
+
+        <div class="container page-body">
+            <ol class="steps" aria-label="Checkout progress">
+                <li class="is-current" aria-current="step"><span class="step-number">1</span>Cart</li>
+                <li><span class="step-number">2</span>Checkout</li>
+                <li><span class="step-number">3</span>Confirmation</li>
+            </ol>
+
+            <?php if ($message !== ''): ?>
+                <p class="customer-success" role="status"><?php echo htmlspecialchars($message); ?></p>
+            <?php endif; ?>
+            <?php if ($error !== ''): ?>
+                <p class="customer-error" role="alert"><?php echo htmlspecialchars($error); ?></p>
+            <?php endif; ?>
+
+            <?php if (empty($items)): ?>
+                <div class="empty-state">
+                    <span class="icon-tile"><?php echo icon('cart', 26); ?></span>
+                    <h2>Your cart is empty</h2>
+                    <p>Browse the shop and add products to your cart. You can shop as a guest and log in when you are ready to check out.</p>
+                    <a href="products.php" class="btn">Browse products</a>
+                </div>
+            <?php else: ?>
+                <div class="checkout-layout">
+                    <section class="panel" aria-labelledby="cart-items-heading">
+                        <h2 id="cart-items-heading" class="panel-heading">Items in your cart</h2>
+                        <ul class="cart-lines">
+                            <?php foreach ($items as $item): ?>
+                                <?php $productId = (int) $item['product_id']; ?>
+                                <li class="cart-line">
+                                    <img src="../<?php echo htmlspecialchars($item['image_url']); ?>" alt="" class="cart-line-image" width="96" height="96">
+                                    <div class="cart-line-main">
+                                        <h3 class="cart-line-name"><a href="product.php?id=<?php echo $productId; ?>"><?php echo htmlspecialchars($item['name']); ?></a></h3>
+                                        <p class="cart-line-meta"><?php echo htmlspecialchars(categoryName($item['category'])); ?> &middot; <?php echo formatPrice($item['price']); ?> each</p>
+
+                                        <?php if ($item['stock'] < 1): ?>
+                                            <p class="stock stock-out">Now out of stock. Please remove it from your cart.</p>
+                                        <?php elseif ($item['quantity'] > $item['stock']): ?>
+                                            <p class="stock stock-low">Only <?php echo (int) $item['stock']; ?> available. Please reduce the quantity.</p>
+                                        <?php endif; ?>
+
+                                        <div class="cart-line-actions">
+                                            <form action="cart.php" method="POST" class="cart-update-form">
+                                                <input type="hidden" name="product_id" value="<?php echo $productId; ?>">
+                                                <input type="hidden" name="action" value="update">
+                                                <label for="quantity-<?php echo $productId; ?>" class="visually-hidden">Quantity for <?php echo htmlspecialchars($item['name']); ?></label>
+                                                <input type="number" class="quantity-input" id="quantity-<?php echo $productId; ?>" name="quantity" min="1" max="<?php echo max(1, (int) $item['stock']); ?>" value="<?php echo (int) $item['quantity']; ?>" required<?php if ($item['stock'] < 1) echo ' disabled'; ?>>
+                                                <button type="submit" class="btn btn-secondary btn-sm"<?php if ($item['stock'] < 1) echo ' disabled'; ?>>Update</button>
+                                            </form>
+                                            <form action="cart.php" method="POST">
+                                                <input type="hidden" name="product_id" value="<?php echo $productId; ?>">
+                                                <button type="submit" name="action" value="remove" class="btn-link is-danger"><?php echo icon('trash', 16); ?>Remove<span class="visually-hidden"> <?php echo htmlspecialchars($item['name']); ?></span></button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                    <p class="cart-line-total"><?php echo formatPrice($item['price'] * $item['quantity']); ?></p>
+                                </li>
+                            <?php endforeach; ?>
+                        </ul>
+                    </section>
+
+                    <aside class="panel panel-muted order-summary" aria-labelledby="summary-heading">
+                        <h2 id="summary-heading" class="panel-heading">Order summary</h2>
+                        <dl class="summary-list">
+                            <div><dt>Subtotal (<?php echo $cartCount === 1 ? '1 item' : $cartCount . ' items'; ?>)</dt><dd><?php echo formatPrice($total); ?></dd></div>
+                            <div class="summary-total"><dt>Order total</dt><dd><?php echo formatPrice($total); ?></dd></div>
+                        </dl>
+                        <p class="summary-note">No online payment is collected. Items in your cart are not reserved, so prices and stock may change.</p>
+                        <?php if ($user): ?>
+                            <a href="checkout.php" class="btn btn-blue btn-block">Proceed to checkout<?php echo icon('arrow-right', 18); ?></a>
+                        <?php else: ?>
+                            <a href="checkout.php" class="btn btn-blue btn-block">Log in to check out<?php echo icon('arrow-right', 18); ?></a>
+                            <p class="summary-note summary-note-green"><?php echo icon('shield', 16); ?>Your items stay in your cart when you log in.</p>
+                        <?php endif; ?>
+                    </aside>
+                </div>
+                <a href="products.php" class="back-link"><?php echo icon('arrow-left', 18); ?>Continue shopping</a>
             <?php endif; ?>
         </div>
-    </header>
-
-    <main class="customer-content">
-        <?php if ($message !== ''): ?>
-            <p class="customer-success" role="status"><?php echo htmlspecialchars($message); ?></p>
-        <?php endif; ?>
-        <?php if ($error !== ''): ?>
-            <p class="customer-error" role="alert"><?php echo htmlspecialchars($error); ?></p>
-        <?php endif; ?>
-        <?php if (empty($items)): ?>
-            <div class="customer-empty cart-empty">
-                <h2>Your cart is empty</h2>
-                <p>Browse our products and add something to your cart.</p>
-                <a href="products.php" class="customer-shop-link">Browse Products</a>
-            </div>
-        <?php else: ?>
-            <div class="cart-layout">
-                <div class="cart-items">
-                    <?php foreach ($items as $item): ?>
-                        <article class="cart-item">
-                            <img src="../<?php echo htmlspecialchars($item['image_url']); ?>" alt="<?php echo htmlspecialchars($item['name']); ?>" class="cart-item-image" width="320" height="240">
-                            <div class="cart-item-details">
-                                <h2><?php echo htmlspecialchars($item['name']); ?></h2>
-                                <p><?php echo htmlspecialchars($item['category']); ?></p>
-                                <p>Unit price: <strong>RM <?php echo number_format((float) $item['price'], 2); ?></strong></p>
-                                <p>Subtotal: <strong>RM <?php echo number_format($item['price'] * $item['quantity'], 2); ?></strong></p>
-
-                                <?php if ($item['stock'] < 1): ?>
-                                    <p class="customer-out-of-stock">This product is now out of stock. Please remove it from your cart.</p>
-                                <?php elseif ($item['quantity'] > $item['stock']): ?>
-                                    <p class="customer-out-of-stock">Only <?php echo (int) $item['stock']; ?> available. Please reduce your cart quantity.</p>
-                                <?php endif; ?>
-
-                                <div class="cart-item-actions">
-                                    <form action="cart.php" method="POST" class="cart-update-form">
-                                        <input type="hidden" name="product_id" value="<?php echo (int) $item['product_id']; ?>">
-                                        <input type="hidden" name="action" value="update">
-                                        <div class="cart-quantity-field">
-                                            <label for="quantity-<?php echo (int) $item['product_id']; ?>">Quantity</label>
-                                            <input type="number" class="customer-input quantity-input" id="quantity-<?php echo (int) $item['product_id']; ?>" name="quantity" min="1" max="<?php echo (int) $item['stock']; ?>" value="<?php echo (int) $item['quantity']; ?>" required <?php if ($item['stock'] < 1) echo 'disabled'; ?>>
-                                        </div>
-                                        <button type="submit" <?php if ($item['stock'] < 1) echo 'class="disabled-button" disabled'; ?>>Update Quantity</button>
-                                    </form>
-                                    <form action="cart.php" method="POST">
-                                        <input type="hidden" name="product_id" value="<?php echo (int) $item['product_id']; ?>">
-                                        <button type="submit" name="action" value="remove" class="cart-remove-button">Remove</button>
-                                    </form>
-                                </div>
-                            </div>
-                        </article>
-                    <?php endforeach; ?>
-                </div>
-                <aside class="cart-summary" aria-labelledby="cart-summary-heading">
-                    <h2 id="cart-summary-heading">Cart Summary</h2>
-                    <p>Total quantity: <strong><?php echo $cartCount; ?></strong></p>
-                    <p class="cart-total">Product total<br><strong>RM <?php echo number_format($total, 2); ?></strong></p>
-                    <p>Items in your cart are not reserved. Prices and stock may change.</p>
-                    <?php if ($user): ?>
-                        <a href="checkout.php" class="customer-shop-link checkout-link">Proceed to Checkout</a>
-                    <?php else: ?>
-                        <a href="checkout.php" class="customer-shop-link checkout-link">Log In to Checkout</a>
-                    <?php endif; ?>
-                    <a href="products.php" class="customer-shop-link">Continue Shopping</a>
-                </aside>
-            </div>
-        <?php endif; ?>
     </main>
 
 <?php $footerBase = '../'; require __DIR__ . '/../includes/footer.php'; ?>

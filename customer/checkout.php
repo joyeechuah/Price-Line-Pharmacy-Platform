@@ -10,6 +10,7 @@ if (!isCustomer()) {
 }
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../includes/catalogue.php';
 
 $userId = $_SESSION['user']['user_id'];
 $address = '';
@@ -89,8 +90,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $pdo->commit();
 
-            $_SESSION['order_message'] = 'Order #' . $orderId . ' placed successfully. Your order details are below.';
-            header('Location: orders.php');
+            // Show the confirmation page for this order.
+            header('Location: order-confirmation.php?order=' . (int) $orderId);
             exit;
         } catch (Exception $e) {
             // Undo everything saved in this order.
@@ -106,74 +107,100 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Checkout | Price Line Pharmacy</title>
-    <link rel="stylesheet" href="../CSS/customer.css">
+    <link rel="stylesheet" href="../CSS/base.css">
     <link rel="stylesheet" href="../CSS/navbar.css">
     <link rel="stylesheet" href="../CSS/footer.css">
-    <link rel="stylesheet" href="../CSS/base.css">
+    <link rel="stylesheet" href="../CSS/customer.css">
     <script src="../js/site.js" defer></script>
 </head>
-<body class="customer-page" id="page-top">
+<body>
 <?php $navBase = '../'; $currentPage = 'checkout'; require __DIR__ . '/../includes/navbar.php'; ?>
-    <header class="customer-header">
-        <div class="customer-intro">
-            <img src="../images/PriceLine Pharmacy Logo in Blue and Green.png" alt="Price Line Pharmacy" class="page-logo">
-            <h1>Checkout</h1>
-            <p>Review your items and enter your delivery details.</p>
+    <main id="main-content">
+        <div class="page-head">
+            <div class="container">
+                <nav class="breadcrumb" aria-label="Breadcrumb">
+                    <ol>
+                        <li><a href="../homepage.php">Home</a></li>
+                        <li><a href="cart.php">Shopping cart</a></li>
+                        <li aria-current="page">Checkout</li>
+                    </ol>
+                </nav>
+                <h1>Checkout</h1>
+                <p class="lead">Enter your delivery details, then review and place your order.</p>
+            </div>
         </div>
-    </header>
 
-    <main class="customer-content">
-        <?php if ($error !== ''): ?>
-            <p class="customer-error" role="alert"><?php echo htmlspecialchars($error); ?></p>
-        <?php endif; ?>
-        <?php if (empty($items)): ?>
-            <div class="customer-empty cart-empty">
-                <h2>Your cart is empty</h2>
-                <p>Add products before checking out.</p>
-                <a href="products.php" class="customer-shop-link">Browse Products</a>
-            </div>
-        <?php else: ?>
-            <?php if ($cartIssue !== '' && $cartIssue !== $error): ?>
-                <p class="customer-error" role="alert"><?php echo htmlspecialchars($cartIssue); ?></p>
+        <div class="container page-body">
+            <ol class="steps" aria-label="Checkout progress">
+                <li class="is-done"><span class="step-number"><?php echo icon('check', 14); ?></span><a href="cart.php">Cart</a></li>
+                <li class="is-current" aria-current="step"><span class="step-number">2</span>Checkout</li>
+                <li><span class="step-number">3</span>Confirmation</li>
+            </ol>
+
+            <?php if ($error !== ''): ?>
+                <p class="customer-error" role="alert"><?php echo htmlspecialchars($error); ?></p>
             <?php endif; ?>
-            <div class="cart-layout">
-                <section class="customer-form-card checkout-form-card" aria-labelledby="delivery-heading">
-                    <h2 id="delivery-heading">Delivery Details</h2>
-                    <form action="checkout.php" method="POST" class="customer-request-form">
-                        <label for="delivery-address">Delivery Address</label>
-                        <textarea id="delivery-address" name="delivery_address" class="customer-textarea" rows="5" maxlength="500" autocomplete="street-address" placeholder="House number, street, postcode, city and state" required><?php echo htmlspecialchars($address); ?></textarea>
 
-                        <label for="phone">Contact Number</label>
-                        <input type="tel" id="phone" name="phone" class="customer-input" maxlength="30" autocomplete="tel" placeholder="e.g. 012-3456789" value="<?php echo htmlspecialchars($phone); ?>" required>
+            <?php if (empty($items)): ?>
+                <div class="empty-state">
+                    <span class="icon-tile"><?php echo icon('cart', 26); ?></span>
+                    <h2>Your cart is empty</h2>
+                    <p>Add products to your cart before you check out.</p>
+                    <a href="products.php" class="btn">Browse products</a>
+                </div>
+            <?php else: ?>
+                <?php if ($cartIssue !== '' && $cartIssue !== $error): ?>
+                    <p class="customer-error" role="alert"><?php echo htmlspecialchars($cartIssue); ?> <a href="cart.php">Go to your cart</a></p>
+                <?php endif; ?>
+                <div class="checkout-layout">
+                    <section class="panel" aria-labelledby="delivery-heading">
+                        <div class="panel-title">
+                            <span class="icon-tile"><?php echo icon('truck', 20); ?></span>
+                            <div>
+                                <h2 id="delivery-heading">Delivery details</h2>
+                                <p class="hint">Delivering to a Malaysian address. Both fields are required.</p>
+                            </div>
+                        </div>
+                        <form action="checkout.php" method="POST" id="checkout-form">
+                            <div class="field">
+                                <label for="delivery-address">Delivery address</label>
+                                <p class="hint" id="address-hint">Include the house number, street, postcode, town or city, and state.</p>
+                                <textarea id="delivery-address" name="delivery_address" rows="4" maxlength="500" autocomplete="street-address" aria-describedby="address-hint" required><?php echo htmlspecialchars($address); ?></textarea>
+                            </div>
+                            <div class="field">
+                                <label for="phone">Contact number</label>
+                                <p class="hint" id="phone-hint">For example, 012-345 6789.</p>
+                                <input type="tel" id="phone" name="phone" maxlength="30" autocomplete="tel" aria-describedby="phone-hint" value="<?php echo htmlspecialchars($phone); ?>" required>
+                            </div>
+                        </form>
+                    </section>
 
-                        <p>This checkout records your order. No online payment is collected.</p>
-                        <button type="submit" <?php if ($cartIssue !== '') echo 'class="disabled-button" disabled'; ?>>Place Order</button>
-                        <a href="cart.php" class="checkout-back-link">Back to Cart</a>
-                    </form>
-                </section>
-
-                <aside class="cart-summary" aria-labelledby="order-summary-heading">
-                    <h2 id="order-summary-heading">Order Summary</h2>
-                    <ul class="checkout-items">
-                        <?php foreach ($items as $item): ?>
-                            <li>
-                                <p><strong><?php echo htmlspecialchars($item['name']); ?></strong></p>
-                                <p><?php echo (int) $item['quantity']; ?> x RM <?php echo number_format((float) $item['price'], 2); ?></p>
-                                <p>Subtotal: RM <?php echo number_format((float) $item['price'] * $item['quantity'], 2); ?></p>
-                            </li>
-                        <?php endforeach; ?>
-                    </ul>
-                    <?php if ($cartIssue === ''): ?>
-                        <p class="cart-total">Order Total<br><strong>RM <?php echo number_format($total, 2); ?></strong></p>
-                    <?php endif; ?>
-                </aside>
-            </div>
-        <?php endif; ?>
+                    <aside class="panel panel-muted order-summary" aria-labelledby="order-summary-heading">
+                        <h2 id="order-summary-heading" class="panel-heading">Order summary</h2>
+                        <ul class="summary-items">
+                            <?php foreach ($items as $item): ?>
+                                <li>
+                                    <span><strong><?php echo htmlspecialchars($item['name']); ?></strong><?php echo (int) $item['quantity']; ?> &times; <?php echo formatPrice($item['price']); ?></span>
+                                    <span><?php echo formatPrice($item['price'] * $item['quantity']); ?></span>
+                                </li>
+                            <?php endforeach; ?>
+                        </ul>
+                        <dl class="summary-list">
+                            <div><dt>Subtotal (<?php echo $cartCount === 1 ? '1 item' : $cartCount . ' items'; ?>)</dt><dd><?php echo formatPrice($total); ?></dd></div>
+                            <div class="summary-total"><dt>Order total</dt><dd><?php echo formatPrice($total); ?></dd></div>
+                        </dl>
+                        <p class="summary-note">No online payment is collected. You do not need to enter payment details.</p>
+                        <button type="submit" form="checkout-form" class="btn btn-blue btn-block"<?php if ($cartIssue !== '') echo ' disabled'; ?>>Place order<?php echo icon('arrow-right', 18); ?></button>
+                    </aside>
+                </div>
+                <a href="cart.php" class="back-link"><?php echo icon('arrow-left', 18); ?>Back to cart</a>
+            <?php endif; ?>
+        </div>
     </main>
 
 <?php $footerBase = '../'; require __DIR__ . '/../includes/footer.php'; ?>

@@ -11,6 +11,7 @@ if (!isCustomer()) {
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/cart.php';
+require_once __DIR__ . '/../includes/catalogue.php';
 
 $userId = $_SESSION['user']['user_id'];
 $message = $_SESSION['order_message'] ?? '';
@@ -32,85 +33,128 @@ $stmt = $pdo->prepare('SELECT order_items.order_id, order_items.quantity, order_
 $stmt->execute([$userId]);
 $items = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
+// Group the items by order, so each order lists its own items.
+$itemsByOrder = [];
+foreach ($items as $item) {
+    $itemsByOrder[$item['order_id']][] = $item;
+}
+
+// Open the order named in the address (from the confirmation page), or the newest one.
+$openOrder = (int) ($_GET['order'] ?? 0);
+if ($openOrder === 0 && !empty($orders)) {
+    $openOrder = (int) $orders[0]['order_id'];
+}
+
 $cartCount = getCartCount($pdo);
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Orders | Price Line Pharmacy</title>
-    <link rel="stylesheet" href="../CSS/customer.css">
+    <title>My account | Price Line Pharmacy</title>
+    <link rel="stylesheet" href="../CSS/base.css">
     <link rel="stylesheet" href="../CSS/navbar.css">
     <link rel="stylesheet" href="../CSS/footer.css">
-    <link rel="stylesheet" href="../CSS/base.css">
+    <link rel="stylesheet" href="../CSS/customer.css">
     <script src="../js/site.js" defer></script>
 </head>
-<body class="customer-page" id="page-top">
+<body>
 <?php $navBase = '../'; $currentPage = 'orders'; require __DIR__ . '/../includes/navbar.php'; ?>
-    <header class="customer-header">
-        <div class="customer-intro">
-            <img src="../images/PriceLine Pharmacy Logo in Blue and Green.png" alt="Price Line Pharmacy" class="page-logo">
-            <h1>My Orders</h1>
-            <p>View your order history, order status and purchased items.</p>
+    <main id="main-content">
+        <div class="page-head">
+            <div class="container">
+                <nav class="breadcrumb" aria-label="Breadcrumb">
+                    <ol>
+                        <li><a href="../homepage.php">Home</a></li>
+                        <li aria-current="page">My account</li>
+                    </ol>
+                </nav>
+                <h1>My account</h1>
+                <p class="lead">Signed in as <?php echo htmlspecialchars($_SESSION['user']['name']); ?>.</p>
+            </div>
         </div>
-    </header>
 
-    <main class="customer-content">
-        <?php if ($message !== ''): ?>
-            <p class="customer-success" role="status"><?php echo htmlspecialchars($message); ?></p>
-        <?php endif; ?>
-        <?php if (empty($orders)): ?>
-            <div class="customer-empty cart-empty">
-                <h2>No orders yet</h2>
-                <p>Your orders will appear here after you complete checkout. Items in your cart are not orders yet.</p>
-                <a href="products.php" class="customer-shop-link">Browse Products</a>
-            </div>
-        <?php else: ?>
-            <div class="customer-history-list">
-                <?php foreach ($orders as $order): ?>
-                    <article class="customer-record-card">
-                        <h2>Order #<?php echo (int) $order['order_id']; ?></h2>
-                        <p><strong>Status:</strong>
-                            <?php if ($order['status'] === 'delivered'): ?>
-                                <span class="customer-status customer-status-delivered">Delivered</span>
-                            <?php elseif ($order['status'] === 'shipped'): ?>
-                                <span class="customer-status customer-status-shipped">Shipped</span>
-                            <?php else: ?>
-                                <span class="customer-status">Pending</span>
-                            <?php endif; ?>
-                        </p>
-                        <p><strong>Order Date:</strong> <?php echo htmlspecialchars($order['created_at']); ?></p>
-                        <p><strong>Phone:</strong> <?php echo htmlspecialchars($order['phone']); ?></p>
-                        <p><strong>Delivery Address:</strong><br><?php echo nl2br(htmlspecialchars($order['delivery_address'])); ?></p>
+        <div class="container page-body account-layout">
+            <nav class="account-nav" aria-label="Account">
+                <ul>
+                    <li><a href="orders.php" aria-current="page"><?php echo icon('package', 18); ?>My orders</a></li>
+                    <li><a href="consultation.php"><?php echo icon('message', 18); ?>Consultations</a></li>
+                    <li><a href="../membership-benefits.php"><?php echo icon('user-check', 18); ?>Membership benefits</a></li>
+                    <li>
+                        <form action="../logout.php" method="POST">
+                            <button type="submit"><?php echo icon('log-out', 18); ?>Log out</button>
+                        </form>
+                    </li>
+                </ul>
+            </nav>
 
-                        <h3>Purchased Items</h3>
-                        <ul class="customer-order-items">
-                            <?php $hasItems = false; ?>
-                            <?php foreach ($items as $item): ?>
-                                <?php if ($item['order_id'] == $order['order_id']): ?>
-                                    <?php $hasItems = true; ?>
-                                    <li class="customer-order-item">
-                                        <img class="customer-order-image" src="../<?php echo htmlspecialchars($item['image_url']); ?>" alt="<?php echo htmlspecialchars($item['product_name']); ?>">
-                                        <div>
-                                            <p><strong><?php echo htmlspecialchars($item['product_name']); ?></strong></p>
-                                            <p>Quantity: <?php echo (int) $item['quantity']; ?></p>
-                                            <!-- Use the price saved at checkout, not today's product price. -->
-                                            <p>Price Each: RM <?php echo number_format((float) $item['price_at_purchase'], 2); ?></p>
-                                            <p>Subtotal: RM <?php echo number_format($item['price_at_purchase'] * $item['quantity'], 2); ?></p>
-                                        </div>
-                                    </li>
-                                <?php endif; ?>
-                            <?php endforeach; ?>
-                            <?php if (!$hasItems): ?>
-                                <li>No purchased items were recorded for this order.</li>
-                            <?php endif; ?>
-                        </ul>
-                        <p class="customer-order-total"><strong>Order Total: RM <?php echo number_format((float) $order['total_amount'], 2); ?></strong></p>
-                    </article>
-                <?php endforeach; ?>
-            </div>
-        <?php endif; ?>
+            <section class="account-content" aria-labelledby="orders-heading">
+                <h2 id="orders-heading" class="account-heading">My orders</h2>
+                <p class="muted">View order items, delivery details and status.</p>
+
+                <?php if ($message !== ''): ?>
+                    <p class="customer-success" role="status"><?php echo htmlspecialchars($message); ?></p>
+                <?php endif; ?>
+
+                <?php if (empty($orders)): ?>
+                    <div class="empty-state">
+                        <span class="icon-tile"><?php echo icon('package', 26); ?></span>
+                        <h3>No orders yet</h3>
+                        <p>Your orders appear here after you complete checkout. Items in your cart are not orders yet.</p>
+                        <a href="products.php" class="btn">Browse products</a>
+                    </div>
+                <?php else: ?>
+                    <div class="order-list">
+                        <?php foreach ($orders as $order): ?>
+                            <?php
+                            $orderId = (int) $order['order_id'];
+                            $orderItems = $itemsByOrder[$orderId] ?? [];
+                            $quantity = 0;
+                            foreach ($orderItems as $item) {
+                                $quantity += $item['quantity'];
+                            }
+                            ?>
+                            <details class="order-row" id="order-<?php echo $orderId; ?>"<?php if ($orderId === $openOrder) echo ' open'; ?>>
+                                <summary>
+                                    <span class="order-row-id">
+                                        <strong>Order #<?php echo $orderId; ?></strong>
+                                        <span><?php echo formatDate($order['created_at']); ?> &middot; <?php echo $quantity === 1 ? '1 item' : $quantity . ' items'; ?></span>
+                                    </span>
+                                    <?php echo statusBadge($order['status']); ?>
+                                    <strong class="order-row-total"><?php echo formatPrice($order['total_amount']); ?></strong>
+                                    <span class="order-row-toggle" aria-hidden="true">Details<?php echo icon('chevron-down', 16); ?></span>
+                                </summary>
+                                <div class="order-row-body">
+                                    <h3>Items ordered</h3>
+                                    <ul class="line-items">
+                                        <?php if (empty($orderItems)): ?>
+                                            <li>No purchased items were recorded for this order.</li>
+                                        <?php endif; ?>
+                                        <?php foreach ($orderItems as $item): ?>
+                                            <li>
+                                                <img src="../<?php echo htmlspecialchars($item['image_url']); ?>" alt="" width="48" height="48">
+                                                <span>
+                                                    <strong><?php echo htmlspecialchars($item['product_name']); ?></strong>
+                                                    <!-- Use the price saved at checkout, not today's product price. -->
+                                                    <span class="cell-sub"><?php echo (int) $item['quantity']; ?> &times; <?php echo formatPrice($item['price_at_purchase']); ?></span>
+                                                </span>
+                                                <span class="line-total"><?php echo formatPrice($item['price_at_purchase'] * $item['quantity']); ?></span>
+                                            </li>
+                                        <?php endforeach; ?>
+                                    </ul>
+                                    <dl class="detail-grid">
+                                        <div><dt>Delivery address</dt><dd><?php echo nl2br(htmlspecialchars($order['delivery_address'])); ?></dd></div>
+                                        <div><dt>Contact number</dt><dd><?php echo htmlspecialchars($order['phone']); ?></dd></div>
+                                        <div><dt>Order total</dt><dd><strong><?php echo formatPrice($order['total_amount']); ?></strong></dd></div>
+                                    </dl>
+                                </div>
+                            </details>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+            </section>
+        </div>
     </main>
 
 <?php $footerBase = '../'; require __DIR__ . '/../includes/footer.php'; ?>
